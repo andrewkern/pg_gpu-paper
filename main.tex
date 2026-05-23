@@ -294,8 +294,6 @@ open source and freely available at
 
 \section*{Design and Implementation}
 
-% NSP 21-May-26: somewhere in this paragraph should mention the "streaming" design
-% for large data?
 \pggpu is a pure-Python library built on \cupy \citep{cupy2017}, with
 around 50 custom CUDA kernels (\texttt{cupy.RawKernel}) and dense
 linear algebra dispatched to \cublas; it depends only on \cupy,
@@ -319,9 +317,9 @@ and computes whichever statistics from a related family the user asked
 for. A single entry point, \texttt{windowed\_analysis}, takes a list
 of statistics and runs the fewest such kernels that together cover the
 request. If the data are too large to fit in GPU memory at once, the
-same kernels run in chunks whose size is picked automatically, so a
-whole chromosome arm of $\sim$10 million variants fits on one A100
-without any tuning by the user. Full details---the array layouts, 
+same kernels stream over the input in chunks whose size is picked
+automatically, so a whole chromosome arm of $\sim$10 million variants
+fits on one A100 without any tuning by the user. Full details---the array layouts, 
 the fused-kernel families, how missing data and accessibility masks 
 are handled, the chunking rule, and the downstream interfaces---are 
 described in the Supplementary Material (Extended Design and 
@@ -329,8 +327,6 @@ Implementation).
 
 \section*{Features}
 
-% NSP 21-May-26: anything relevant from the "streaming" design that is
-% worth mentioning in passing here?
 \pggpu provides a comprehensive catalog of population-genetics
 statistics organized into eleven categories
 (Table~\ref{tab:features}): classic estimators ($\pi$, $\theta_W$,
@@ -344,7 +340,9 @@ spectrum, and a \texttt{FrequencySpectrum} interface to the
 Achaz~\citep{achaz2009} weighted-SFS framework for custom $\theta$
 estimators. Almost every statistic is also reachable through
 \texttt{windowed\_analysis}, the entry point for genome
-scans using the fused kernels (Design and Implementation). A complete listing of all
+scans using the fused kernels (Design and Implementation). The same
+entry point applies whether the input is an in-memory matrix or a
+chunked \vcz store streamed across the chromosome. A complete listing of all
 implemented statistics with primary references, together with an
 extended description of the API and resampling utilities, is provided
 in the Supplementary Material (Table~\ref{tab:full_catalog}).
@@ -453,10 +451,12 @@ haplotypes at a fixed 100{,}000 variants) and variant count ($\sim
 10^3$ to $\sim 10^6$ segregating sites at a fixed 200 haplotypes, with
 realistic LD; Supplementary Figure~\ref{fig:scaling}). Per-site
 statistics scale linearly on both axes and finish in well under a
-second across the tested range; two-locus statistics show the expected
-% NSP 21-May-26: why is Garud's H mentioned here as a two-locus statistic?
-$O(n^2)$ growth with sample size for Garud's $H$ and a sub-quadratic
-profile for $Z_{nS}$ (a sampled-pairs estimator). At the largest
+second across the tested range. Garud's $H$, a haplotype-pattern
+statistic computed via per-window haplotype hashing, also scales
+linearly in sample size but with a larger per-sample constant. The
+two-locus statistic $Z_{nS}$ (a sampled-pairs estimator) shows a
+sub-quadratic profile in sample size that plateaus once the
+sampled-pair budget saturates. At the largest
 configuration tested (100{,}000 haplotypes $\times$ 100{,}000 variants)
 every single-pass statistic completes in under ten seconds on one A100.
 
@@ -545,9 +545,8 @@ pairwise-relatedness functions used on genotype matrices that can fit in memory 
 without change on the chunked input. We demonstrate this on
 chromosome 15 of \texttt{stdpopsim}'s \texttt{OutOfAfrica\_2T12}
 model simulated at 50{,}000 diploid individuals per population
-% NSP 21-May-26: wow! is the 2.3 TB a compressed or flat text VCF? If the former,
-% we should clarify
-(200{,}000 haplotypes, 11.6 million variants, $\sim 2.3$ TB on disk as a VCF).
+(200{,}000 haplotypes, 11.6 million variants, $\sim 2.3$ TB on disk as
+an uncompressed text VCF).
 The full scan shown in Supplementary
 Figure~\ref{fig:biobank_scan}---windowed diversity and divergence
 across all 200{,}000 haplotypes at three window sizes, marginal
@@ -568,10 +567,10 @@ but none brings the full catalog of routine summary
 statistics onto modern GPU hardware. 
 By unifying eleven categories of
 statistics under a single Python API on top of \cupy, \pggpu turns
-% NSP 21-May-26: does "batch" mean chunked-and-CPU-parallelized here? Or would "serial" be a better word
-analyses that were previously hours-long batch jobs (e.g. full chromosome arm scans using
-\scikitallel) or computationally infeasible
-(chromosome-scale LD calculation using all SNP pairs) into runs of seconds to minutes on a single GPU.
+analyses that were previously hours-long serial CPU scans (e.g. full
+chromosome arm scans using \scikitallel) or computationally infeasible
+(chromosome-scale LD calculation using all SNP pairs) into runs of
+seconds to minutes on a single GPU.
 
 % NSP 8-May-26: this point is great, and might be worth hinting at more heavily earlier
 Three design choices that emerged from this work may be useful to
@@ -583,20 +582,27 @@ workload is reading the haplotype matrix off-RAM rather than the
 arithmetic itself. 
 % NSP 8-May-26: sentence below seems like a given when there's a finite buffer---
 % is there more to it?
-Second, memory-aware chunking that
-routes large workloads through a
-chunked variant of the same kernels which is 
-essential to handle large-scale data without user
-tuning. 
+Second, memory-aware chunking lets the same kernels run on data
+far larger than GPU memory without user tuning. The route is not
+new: chunked, columnar formats like \vcz \citep{czech2024vcz} are
+the standard way to store chromosome-scale variant data. \vcz
+stores the genotype matrix as a grid of rectangular blocks
+(variants by samples), with each block compressed independently,
+so any region of the genome can be reconstructed by reading just
+the blocks that overlap it. \pggpu reads those blocks one at a
+time and feeds each to the same fused kernels used on in-memory
+data, accumulating per-window results across the chromosome.
 A crucial aspect of our chunking strategy is to leverage
-\kvikio \citep{kvikio2021} for seemless transfer from the \vcz store
-directly to GPU memory, which mitigates much of the overhead 
-due to host-to-device data transfer. %NSP 21-May-26: also decompression, maybe? Andy weigh in here please
-The potential of \kvikio's GPU-native \zarr backend for accelerating 
+\kvikio \citep{kvikio2021} together with NVIDIA's nvCOMP GPU
+decompressors so that each compressed \vcz \texttt{call\_genotype}
+chunk is decoded directly on the GPU.
+The potential of \kvikio's GPU-native \zarr backend for accelerating
 the processing of population genetic data was pointed out by
 \citet{czech2024vcz}, and has proven essential for the efficiency of the
 streaming-to-GPU strategy implemented in \pggpu.
-% NSP 21-May-26: ^^^ this seems like a good place to mention any insights from the new "streaming" structure?
+Because the per-site and per-window summaries each kernel emits
+compose across blocks, the streamed result matches the in-memory
+result; chunking is a memory bound, not an approximation.
 Third, processing windows in tiles---so that working memory
 scales with the tile size ($O(\text{tile\_size}\times n_{\text{hap}}^2)$)
 rather than with the number of windows ($O(n_{\text{windows}}\times n_{\text{hap}}^2)$)---lets
@@ -934,7 +940,22 @@ supporting both \biotzarr/\vcz \citep{czech2024vcz} and \scikitallel
 \citep{miles2024} layouts), or an in-memory \numpy array
 \citep{harris2020}.
 
-% NSP 21-May-26: seems like we need some details here regarding the "streaming" variants?
+\subsubsection*{Streaming data abstractions}
+
+Inputs that exceed GPU memory are handled by a streaming counterpart
+to the in-memory matrices. The same \texttt{HaplotypeMatrix} and
+\texttt{GenotypeMatrix} interfaces accept a \vcz \citep{czech2024vcz}
+\zarr store and iterate over it block by block, with the on-disk
+variants-by-samples chunk shape matching the layout the fused kernels
+expect so each block flows through unchanged. A worker thread reads
+and decodes the next block while the GPU is reducing the current one,
+hiding I/O behind compute. Data is moved straight from disk to the
+GPU via \kvikio \citep{kvikio2021} and NVIDIA's nvCOMP, with a
+host-side decode fallback for stores whose codec the GPU cannot
+decompress. Per-site, per-window, and SFS-style outputs accumulate
+across blocks to produce the same chromosome-wide result the
+in-memory path would compute.
+
 
 \subsubsection*{Fused kernels}
 
