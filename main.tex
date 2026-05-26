@@ -603,7 +603,7 @@ the processing of population genetic data was pointed out by
 streaming-to-GPU strategy implemented in \pggpu.
 Because the per-site and per-window summaries each kernel emits
 compose across blocks, the streamed result matches the in-memory
-result; chunking is a memory bound, not an approximation.
+result; chunking is a strategy bound memory usage, not an approximation.
 Third, processing windows in tiles---so that working memory
 scales with the tile size ($O(\text{tile\_size}\times n_{\text{hap}}^2)$)
 rather than with the number of windows ($O(n_{\text{windows}}\times n_{\text{hap}}^2)$)---lets
