@@ -897,22 +897,15 @@ Figure~\ref{fig:moments_ld}.
 
 \begin{figure}[ht]
 \centering
-\begin{minipage}[b]{0.62\textwidth}
-\centering
-\includegraphics[height=2.2in,keepaspectratio]{moments_3pop_true_model.png}
-\subcaption{Three-population isolation model used for simulation.}
-\end{minipage}\hfill
-\begin{minipage}[b]{0.35\textwidth}
-\centering
-\includegraphics[height=2.2in,keepaspectratio]{moments_3pop_fitted_vs_observed.png}
-\subcaption{LD decay curves under the inferred model (\pggpu-calculated,
-blue; \moments-parsed, green; truth, dashed orange) and
-empirical bin estimates (black points). Inference using the two
-parsers is indistinguishable.}
-\end{minipage}
+\includegraphics[width=0.45\textwidth,keepaspectratio]{moments_3pop_true_model.png}\\
+\includegraphics[width=0.45\textwidth,keepaspectratio]{moments_3pop_fitted_vs_observed.png}
 \caption{Demographic inference using \pggpu as the
-\texttt{moments.LD} parser. The drop-in replacement preserves
-parameter estimates while yielding the speedups in
+\texttt{moments.LD} parser. Top: the three-population isolation model
+used for simulation. Bottom: LD decay curves under the inferred model
+(\pggpu-calculated, blue; \moments-parsed, green; truth, dashed
+orange) and empirical bin estimates (black points). Inference using
+the two parsers is indistinguishable; the drop-in replacement
+preserves parameter estimates while yielding the speedups in
 Figure~\ref{fig:moments_ld}.}
 \label{fig:moments_inference}
 \end{figure}
