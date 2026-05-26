@@ -939,7 +939,7 @@ Inputs that exceed GPU memory are handled by a streaming counterpart
 to the in-memory matrices. The same \texttt{HaplotypeMatrix} and
 \texttt{GenotypeMatrix} interfaces accept a \vcz \citep{czech2024vcz}
 \zarr store and iterate over it block by block, with the on-disk
-variants-by-samples chunk shape matching the layout the fused kernels
+variants-by-samples chunk matching the layout the fused kernels
 expect so each block flows through unchanged. A worker thread reads
 and decodes the next block while the GPU is reducing the current one,
 hiding I/O behind compute. Data is moved straight from disk to the
