@@ -103,7 +103,6 @@
 \author[4]{Murillo F. Rodrigues}
 \author[1, 2]{Scott T. Small}
 \author[1, 2]{Anastasia A. Teterina}
-\renewcommand\Authands{,\protect\\ and }
 \author[1, 2, *]{Andrew D. Kern}
 \affil[1]{\small{Institute of Ecology and Evolution, University of Oregon}}
 \affil[2]{\small{Department of Biology, University of Oregon}}
@@ -118,7 +117,7 @@
 \maketitle
 
 \begin{abstract}
-\noindent\textbf{Motivation:} Population genetics summary
+Population genetics summary
 statistics---diversity, divergence, linkage disequilibrium, selection
 scans, and dimensionality reduction---are fundamental across human,
 agricultural, and ecological genomics. As whole-genome sequencing
@@ -128,8 +127,7 @@ become a major bottleneck: windowed scans of a single chromosome arm
 can take hours to days, and computation of pairwise linkage-disequilibrium
 statistics useful for demographic inference scales as $O(n^2)$ in
 sample size, often exceeding wall-clock budgets entirely.
-
-\noindent\textbf{Results:} We present \pggpu, a Python library
+We present \pggpu, a Python library
 implementing a comprehensive catalog of population-genetics summary
 statistics as fused CUDA kernels on NVIDIA GPUs. \pggpu covers eleven
 categories spanning diversity and neutrality tests, divergence,
@@ -146,21 +144,6 @@ the multi-population LD statistics used by \moments for demographic inference,
 speedup over the native implementation. Whole chromosome arm scans, \lostruct screens, and calculation 
 of LD statistics complete on a single NVIDIA A100 in
 seconds to a few minutes.
-
-\noindent\textbf{Availability and Implementation:} \pggpu is open
-source, implemented in Python ($\geq$3.12) on top of \cupy, and
-distributed via a \pixi environment. Source, documentation, and
-tutorials are at \url{https://github.com/kr-colab/pg_gpu}.
-
-\noindent\textbf{Contact:} \href{mailto:adkern@uoregon.edu}{adkern@uoregon.edu}
-
-\noindent\textbf{Supplementary Information:} An extended description of
-the design and implementation, the full statistic catalog with primary
-references, an extended description of the API and features, numerical
-accuracy comparisons against \scikitallel, \plinktwo, and \moments, a
-worked \moments-LD demographic-inference example, and supplementary
-figures (including a breakdown of the speed and accuracy of LD statistics parsing for moments) are
-available at the journal website.
 \end{abstract}
 
 \section*{Introduction}
@@ -641,6 +624,16 @@ standard whole-genome research workflows.
 \section*{Availability}
 
 \pggpu is freely available at \url{https://github.com/kr-colab/pg_gpu}.
+
+\section*{Supplementary Information}
+
+An extended description of the design and implementation, the full
+statistic catalog with primary references, an extended description of
+the API and features, numerical accuracy comparisons against
+\scikitallel, \plinktwo, and \moments, a worked \moments-LD
+demographic-inference example, and supplementary figures (including a
+breakdown of the speed and accuracy of LD statistics parsing for
+\moments) are provided in the Supplementary Material.
 
 \section*{Acknowledgments}
 
