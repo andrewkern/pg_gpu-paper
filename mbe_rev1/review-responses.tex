@@ -262,8 +262,8 @@ If I strip the phasing out of data/gamb.X.8-12Mb.n100.derived.vcf.gz (i.e. conve
 \end{point}
 
 \reply{Thank you for testing this. The reviewer is right that the submitted
-version (\pggpu 0.1.0) did not guard against it. The current release,
-\pggpu 0.2.0, does. Every \texttt{HaplotypeMatrix} now records whether its
+version (\pggpu 0.1.0) did not guard against it. Our current release, which accompanies this revision
+(\pggpu 0.2.0), does. Every \texttt{HaplotypeMatrix} now records whether its
 data are phased. The loaders do not infer phase from the input, because a
 \texttt{|} separator alone does not show that the genotypes were phased
 reliably; a \vcf therefore loads as unphased unless the user declares it
@@ -271,7 +271,7 @@ phased (\texttt{phased=True}, or \texttt{set\_phased()}). Each
 phase-dependent statistic, including iHS, nSL, XP-EHH, EHH, Garud's $H$,
 haplotype diversity, and haplotype-based LD, emits an
 \texttt{UnphasedDataWarning} on a matrix that is not declared phased, and
-the warning names an unphased alternative where one exists (for example,
+the warning names an unphased alternative if an implemented one exists (for example,
 Garud's $H$ on a \texttt{GenotypeMatrix} uses multilocus-genotype
 frequencies). We repeated the reviewer's test with \pggpu 0.2.0: the
 example \vcf as distributed and the same file with every \texttt{|}
@@ -293,7 +293,7 @@ with no known ancestral allele are dropped and counted in an
 an array of ancestral alleles (\texttt{polarize}), or declared polarized
 when REF is already the ancestral allele. Each statistic that reads the
 derived state ($\theta_H$, $\theta_L$, Fay and Wu's $H$, Zeng's $E$, the
-unfolded SFS, iHS, nSL, and others) emits an
+unfolded SFS, iHS, nSL, etc.) emits an
 \texttt{UnpolarizedDataWarning} when the matrix is not marked polarized.
 We describe this in Design and Implementation \revref.}
 
@@ -302,11 +302,11 @@ We describe this in Design and Implementation \revref.}
 How are multiallelic sites handled?
 \end{point}
 
-\reply{Since version 0.2.0, \pggpu counts each allele at a multiallelic site on
+\reply{In our latest version, \pggpu counts each allele at a multiallelic site on
 its own, which is how \tskit defines its statistics: a site with $k$
 alleles contributes $k-1$ mutations to the number of segregating sites,
 and each derived allele has its own entry in the site-frequency spectrum.
-On sites with two alleles this gives the usual values. The statistics
+On sites with two alleles this gives the canonical values. The statistics
 that are defined only for two alleles drop multiallelic sites and report
 how many with a \texttt{BiallelicOnlyWarning}. The fused windowed kernels
 count allele codes up to 7; a window that contains a higher code skips

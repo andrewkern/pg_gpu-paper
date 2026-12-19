@@ -327,20 +327,19 @@ same kernels stream over the input in chunks whose size is picked
 automatically, so a whole chromosome arm of $\sim$10 million variants
 fits on one A100 without any tuning by the user.
 
-Three properties of the input change what some statistics mean, and
-\pggpu records each one on the data object instead of inferring it.
+Phased input, ancestral alleles, and multiallelic sites are three properties of the input
+that \pggpu handles gracefully on the data object.
 First, every \texttt{HaplotypeMatrix} has a \texttt{phased} flag. The
-loaders do not infer phase from the input (a \texttt{|} separator in a
+loaders do not infer phase from the input (e.g., a \texttt{|} separator in a
 \vcf does not show that the genotypes were phased reliably), so the user
 declares it, and each phase-dependent statistic---for example iHS,
-nSL, XP-EHH, Garud's $H$, haplotype diversity, and haplotype-based
+nSL, XP-EHH, Garud's $H$, haplotype diversity, or haplotype-based
 LD---warns when it receives data that are not declared
-phased\revpoint{3}{1}. Second, \pggpu reads allele code 0 as the
+phased\revpoint{3}{1}. Second, for polarization, \pggpu reads allele code 0 as the
 ancestral allele. The \vcf and \zarr loaders can recode each site by an
 ancestral-allele annotation such as the \texttt{AA} INFO field,
-dropping and counting the sites with no known ancestral allele, and
-each statistic that reads the derived state (for example $\theta_H$,
-Fay and Wu's $H$, the unfolded SFS, iHS, and nSL) warns when the data
+dropping and counting the sites with no known ancestral allele. 
+Each statistic that reads the derived state warns when the data
 are not marked as polarized\revpoint{3}{2}. Third, at a site with more
 than two alleles every allele is counted on its own, as in \tskit, so
 a site with $k$ alleles contributes $k-1$ mutations; the few statistics
