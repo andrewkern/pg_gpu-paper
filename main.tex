@@ -161,8 +161,8 @@ most statistics\revpoint{3}{4}, and on one NVIDIA A100 GPU it runs a median
 of $34\times$ (maximum $641\times$) faster than \scikitallel on the CPUs
 of the same computer\revpoint{1}{2}. For
 the multi-population LD statistics used by \moments for demographic inference,
-\pggpu is a drop-in replacement that yields a $\sim$1{,}750-fold
-speedup over the native implementation. Whole chromosome arm scans, \lostruct screens, and calculation 
+\pggpu is a drop-in replacement that is about $900\times$ faster than
+the native implementation. Whole chromosome arm scans, \lostruct screens, and calculation 
 of LD statistics complete on a single NVIDIA A100 in
 seconds to a few minutes.
 \end{abstract}
@@ -293,10 +293,10 @@ many related statistics in a single pass over the data --- and implements the
 generalized $\theta$-estimation framework of \citet{achaz2009} to efficiently derive all
 standard diversity and neutrality test statistics from a single site frequency
 spectrum computation. \pggpu also provides a drop-in replacement for the LD-statistics parsing
-module of \moments, achieving roughly $1{,}750$-fold speedups while
-maintaining numerical accuracy at machine precision. Across windowed
-genome scans, \pggpu delivers a median $139$-fold and up to
-$1{,}096$-fold speedup relative to \scikitallel. \pggpu is
+module of \moments, about $900\times$ faster than \moments with results
+that agree to a relative error of $10^{-11}$. Across the statistics of a
+genome scan, \pggpu runs a median of $34\times$ and up to $641\times$
+faster than \scikitallel. \pggpu is
 open source and freely available at
 \url{https://github.com/kr-colab/pg_gpu}.
 
@@ -430,10 +430,12 @@ result is supported by both empirical and simulation evidence.
 
 The timings that compare \pggpu with \scikitallel and \plinktwo
 (Figures~\ref{fig:speedups} and~\ref{fig:scan}, Supplementary
-Figures~\ref{fig:walltimes}, \ref{fig:simbench}, and~\ref{fig:scaling})
-were measured on one compute node that ran no other job: \pggpu
-version 0.2.0 on one NVIDIA A100 80\,GB PCIe GPU, and the CPU tools on
-the same node's two 24-core AMD EPYC 7413 processors. Each speedup is
+Figures~\ref{fig:walltimes}--\ref{fig:scaling} and
+\ref{fig:moments_ld}--\ref{fig:moments_ld_decay}), and those against
+\moments, were measured on two identical compute nodes, each running
+no other job: \pggpu version 0.2.0 on one NVIDIA A100 80\,GB PCIe GPU,
+and the CPU tools on the same node's two 24-core AMD EPYC 7413
+processors. Each speedup is
 therefore a ratio of two times measured on one computer\llabel{hardware}.
 
 \subsection*{Accuracy, performance, and scaling}
@@ -464,7 +466,7 @@ already fast. On a
 50\,kb-windowed slice of the same data, \pggpu and \scikitallel
 estimates of $\pi$, an $R_0$-style heterozygosity ratio, Tajima's $D$,
 and LD decay overlay to within line width while the windowed scan and
-LD-decay computation run $5.8\times$ and $323\times$ faster
+LD-decay computation run $76\times$ and $203\times$ faster
 (Supplementary Figure~\ref{fig:overview}); a controlled cross-check on simulated
 two-population \msprime data reproduces the same speedup pattern
 against both \scikitallel and \plinktwo
@@ -489,8 +491,8 @@ A separate bottleneck is the tallying of multi-population two-locus haplotypes i
 used for demographic inference \citep{ragsdale2019}. On a four-population coalescent
 simulation (105 LD statistics, 10 recombination-distance bins, 10
 replicates of 1\,Mb) \pggpu agrees with \moments-LD to a maximum
-relative error of $1.8\times 10^{-11}$ while cutting per-replicate
-parsing time from $256$\,s to $0.2$\,s---a $1{,}756 \pm 410\times$
+relative error of $1.5\times 10^{-11}$ while cutting per-replicate
+parsing time from $168$\,s to $0.2$\,s---a $910 \pm 183\times$
 speedup (Supplementary Figure~\ref{fig:moments_ld})---making
 whole-genome LD-based inference tractable on standard hardware; a
 per-population-count breakdown is given in Supplementary
@@ -843,8 +845,8 @@ overlay to within line width. Lower panel: LD-decay (mean $r^2$ vs
 pairwise distance) showing identical estimates from \scikitallel
 and the two \pggpu LD estimators (Rogers--Huff and unbiased
 $\sigma_d^2$). Horizontal bars at the bottom: wall-clock times for
-the windowed scan ($5.8\times$ faster) and LD-decay computation
-($323\times$ faster).}
+the windowed scan ($76\times$ faster) and LD-decay computation
+($203\times$ faster).}
 \label{fig:overview}
 \end{figure}
 
@@ -893,7 +895,7 @@ does not bias it.}
 \moments. Left: raw two-locus LD-statistic sums ($D^2$, $Dz$,
 $\pi_2$, $H$) for a four-population split simulation (10 replicates;
 105 statistics). Right: per-replicate parsing time on
-\moments CPU vs.\ \pggpu GPU ($1{,}756 \pm 410\times$ speedup).}
+\moments CPU vs.\ \pggpu GPU ($910 \pm 183\times$ speedup).}
 \label{fig:moments_ld}
 \end{figure}
 
@@ -907,9 +909,9 @@ $\pi_2$, $H$) for a four-population split simulation (10 replicates;
 \end{minipage}
 \caption{Numerical validation of 2-, 3-, and 4-population LD
 statistics on a 500\,kb bp-binned stress test ($\mu=10^{-7}$, no
-recombination map). \pggpu agrees with \moments to machine
-precision; reported speedups ($193\times$, $288\times$, $246\times$)
-are lower than Figure~\ref{fig:moments_ld} because that benchmark
+recombination map). \pggpu agrees with \moments to a relative error
+of at most $4.4\times 10^{-12}$; the speedups ($71\times$, $168\times$,
+$129\times$; both tools timed from reading the \vcf) are lower than Figure~\ref{fig:moments_ld} because that benchmark
 uses the slower r-binned \moments path on $20\times$ more
 sequence.}
 \label{fig:moments_ld_breakdown}
@@ -1112,7 +1114,7 @@ additionally offers a sampled-pairs estimator that trades the full
 $O(n_{\mathrm{var}}^2)$ sum for a sub-quadratic profile
 (Figure~\ref{fig:scaling}). The same count-based path underlies the
 \moments-LD drop-in replacement (below), where the largest single
-speedup ($\sim$1{,}750$\times$) is realized.
+speedup ($\sim$900$\times$) is realized.
 
 \subsubsection*{Interfacing with downstream tools}
 

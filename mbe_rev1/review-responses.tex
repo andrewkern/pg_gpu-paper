@@ -89,12 +89,20 @@ software and hardware of each run are in the analysis repository
 \noindent
 \textbf{Lower speedups.}
 The median speedup over \scikitallel on Ag1000G 3R is now $34\times$, not
-$139\times$. The submitted CPU times were measured on a shared workstation
-while other jobs ran on it, which made them too long; see our reply to
-point 1.2.
+$139\times$, and the \moments-LD replacement is about $900\times$ faster
+than \moments, not $1{,}750\times$. The submitted CPU times were measured
+on a shared workstation while other jobs ran on it, which made them too
+long; see our reply to point 1.2. Two comparisons also changed in how
+they are measured. The 2-, 3-, and 4-population \moments-LD comparison
+(Supplementary Figure~\ref{fig:moments_ld_breakdown}) timed \pggpu on a
+matrix loaded before the clock started but \moments from reading the
+\vcf; both now include reading the \vcf. And the Ag1000G workflow of
+Figure~\ref{fig:scan} was said to take ``roughly 75 minutes'' in
+\scikitallel, a number with no measurement behind it; measured on the
+same hardware as \pggpu, \scikitallel's functions for the statistics it
+covers take 9.4 minutes of compute \llname{allelworkflow}.
 
-TODO: \moments-LD and overview speedups after their remeasurement on the
-same node; any further changes.
+TODO: any further changes.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \reviewersection{1}
@@ -137,10 +145,10 @@ $139\times$ (maximum $1{,}096\times$) of the submission. The submitted
 different CPU, while other jobs ran on it; there \scikitallel ran 2 to 8
 times slower than on the idle node, which made the speedups too large.
 The revised manuscript reports only timings from the node that ran no
-other job (see also Additional changes).
-
-TODO: the \moments-LD speedups and the overview figure (Supplementary
-Figure~\ref{fig:overview}) are being remeasured on the same node.}
+other job (see also Additional changes). For the same reason, the
+speedup of the \moments-LD replacement is now about $900\times$ (was
+$1{,}750\times$): on the idle node \moments parses a replicate in
+168\,s, not 256\,s, while \pggpu still takes 0.2\,s.}
 
 % Reviewer 1 point #3
 \begin{point}{} % GPU SNP-comparison framework and quickLD
