@@ -89,7 +89,11 @@ The collection of multiple statistics within a single library is interesting and
 LD computation typically scales linearly with the sample size and quadratically with the number of SNPs/sites. The authors should double check what is written in the abstract.
 \end{point}
 
-\reply{TODO}
+\reply{We thank the reviewer for catching this. The reviewer is right:
+computing pairwise LD statistics scales quadratically with the number of
+variant sites and linearly with the number of samples. We corrected the
+abstract \revref, and the Introduction now says what $n$ is when it gives
+the scaling \revreffull{2}{5}.}
 
 % Reviewer 1 point #2
 \begin{point}{} % speedups need their reference
@@ -156,7 +160,12 @@ Could the authors comment on the error in $\theta_W$ and Tajima's D (c.f., Table
 Bottom of p. 8:  The Achaz framework is mentioned a few times.  It's a really nice and beautiful framework, but might be unfamiliar to some readers.  If the authors wish to highlight this use of pg\_gpu, it might be worth spending a sentence or two giving a high-level summary of the framework. Some of this is covered in the supplement, so perhaps just a pointer to the supplement would be sufficient.
 \end{point}
 
-\reply{TODO}
+\reply{Thank you for this suggestion. Where the Achaz framework is first
+mentioned in the main text, we added a short summary \revref: each common
+estimator of $\theta$ is a weighted sum over the site-frequency spectrum,
+and neutrality tests such as Tajima's $D$ compare two such sums, so a new
+choice of weights defines a new estimator or test. The passage points to
+the longer description in the Supplementary Material.}
 
 \subsection*{Typos and very minor comments:}
 
@@ -165,56 +174,72 @@ Bottom of p. 8:  The Achaz framework is mentioned a few times.  It's a really ni
 Abstract: ``scales as $O(n^2)$ in sample size'' -- I am a bit confused here.  I could see comparing different haplotypes potentially requiring time quadratic in the sample size, but for LD shouldn't it be quadratic in the number of variants. Apologies if I am missing something.
 \end{point}
 
-\reply{TODO}
+\reply{The reviewer is correct, and Reviewers 1 and 3 raised the same point
+(points 1.1 and 3.7). Pairwise LD statistics scale quadratically with the
+number of variant sites, not with sample size. We corrected the abstract
+\revref.}
 
 % Reviewer 2 point #4
 \begin{point}{} % past tense for existing software
 When listing the contributions of previous software in the second paragraph of the introduction, I found the use of past tense odd as many of these packages still exist and can still be used.
 \end{point}
 
-\reply{TODO}
+\reply{We changed to the present tense for the tools that are still available
+(\vcftools, \scikitallel, and \pixy) \revref. We kept the past tense for
+\popgenome, which is no longer available from CRAN.}
 
 % Reviewer 2 point #5
 \begin{point}{} % what n is in O(n^2), p. 2
 Bottom of p. 2: ``where pairwise computations over variant sites are inherently $O(n^2)$'' -- it would be good to clarify what ``n'' is meant here.  Presumably sites, but there is some ambiguity with sample size (e.g., number of haploids)
 \end{point}
 
-\reply{TODO}
+\reply{Here $n$ was the number of variant sites. The sentence now says so, and
+it uses $n_{\mathrm{var}}$, the notation of the Supplementary Material
+\revref.}
 
 % Reviewer 2 point #6
 \begin{point}{} % "(e.g., this plot)", p. 7
 Top of p. 7: I found ``(e.g., this plot)'' to be a bit confusing.  I think it's referring to Figure 2.  If so it might be clearer to just say ``(e.g., the statistics presented in Figure 2)'' or something like that.
 \end{point}
 
-\reply{TODO}
+\reply{Yes, this referred to Figure 2. The text now reads ``e.g., all the
+per-window statistics in Figure 2'' \revref.}
 
 % Reviewer 2 point #7
 \begin{point}{} % "strategy bound memory", p. 8
 Middle of p. 8: ``chunking is a strategy bound memory usage'' --> ``chunking is a strategy to bound memory usage'' (I think)
 \end{point}
 
-\reply{TODO}
+\reply{Corrected \revref. Thank you.}
 
 % Reviewer 2 point #8
 \begin{point}{} % unsigned ints and missing diploid genotypes, supplement p. 28
 In the supplement (p. 28) it's mentioned that the diploid genotype matrix is stored as unsigned ints.  Does that mean that missing diploid genotypes are not supported?
 \end{point}
 
-\reply{TODO}
+\reply{Missing diploid genotypes are supported. In the current release
+(\pggpu 0.2.0), \texttt{GenotypeMatrix} stores alternate-allele counts as
+signed 8-bit integers, with $-1$ for a missing genotype, and its statistics
+handle missing data in the same two modes as \texttt{HaplotypeMatrix}:
+per-site counts of valid samples, or exclusion of sites with any missing
+call. The description of an unsigned array was out of date, and we
+corrected it \revref.}
 
 % Reviewer 2 point #9
 \begin{point}{} % "unbiased corrections", supplement p. 16
 Supplement (p. 16) ``unbiased corrections'' --> maybe ``corrections ensure unbiasedness''?
 \end{point}
 
-\reply{TODO}
+\reply{We reworded this to ``corrections that make the estimator unbiased''
+\revref.}
 
 % Reviewer 2 point #10
 \begin{point}{} % uncentered "/", supplement p. 29
 Supplement (p. 29) The ``/'' after ``consumes the same VCF'' seems uncentered (maybe a missing space?)
 \end{point}
 
-\reply{TODO}
+\reply{We rewrote the list of inputs without slashes, which removes the uneven
+spacing \revref.}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \reviewersection{3}
@@ -278,7 +303,11 @@ tskit is omitted because it does not operate natively on a genotype matrix -- fa
 Abstract/main text: doesn't estimating pairwise LD scale quadratically in the number of variants, not haplotypes? Maybe I'm misinterpreting what $n$ stands for here.
 \end{point}
 
-\reply{TODO}
+\reply{The reviewer is correct: as written, the abstract gave the wrong
+scaling. Pairwise LD scales quadratically with the number of variants and
+linearly with the number of haplotypes. We corrected the abstract \revref,
+and the Introduction now says what $n$ is \revreffull{2}{5} (see also points
+1.1 and 2.3).}
 
 % Reviewer 3 point #8
 \begin{point}{} % Figure 2: 168 s caption vs 115.4 s panel
@@ -292,14 +321,18 @@ Figure 2: caption says wall time is 168s, but the lower-right panel says 115.4s.
 Figure S6: I think the caption only talks about one of the two panels?
 \end{point}
 
-\reply{TODO}
+\reply{Thank you. The caption of Supplementary Figure~\ref{fig:missing_bias} now describes both panels: the ratio of
+the mean estimate to the true $\theta$ for four estimators (left), and the
+mean Tajima's $D$ (right).}
 
 % Reviewer 3 point #10
 \begin{point}{} % Figure S7 ink ratio; caption typo
 Figure S7: the ink:information ratio of this figure seems very high. Also, the caption begins ``pg\_gpu The accuracy...''
 \end{point}
 
-\reply{TODO}
+\reply{We removed the stray text at the start of the caption of Supplementary Figure~\ref{fig:moments_ld}.
+
+TODO: redraw the figure with less ink.}
 
 % Reviewer 3 point #11
 \begin{point}{} % Figure S11: "larger than the GPU"; readability

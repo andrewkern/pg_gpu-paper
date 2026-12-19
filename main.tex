@@ -144,8 +144,8 @@ datasets have grown to hundreds of thousands of individuals, the
 cost of computing these statistics on conventional CPU implementations has
 become a major bottleneck: windowed scans of a single chromosome arm
 can take hours to days, and computation of pairwise linkage-disequilibrium
-statistics useful for demographic inference scales as $O(n^2)$ in
-sample size, often exceeding wall-clock budgets entirely.
+statistics useful for demographic inference scales quadratically with
+the number of variant sites\revpoint{1}{1}\revpoint{2}{3}\revpoint{3}{7}, often exceeding wall-clock budgets entirely.
 We present \pggpu, a Python library
 implementing a comprehensive catalog of population-genetics summary
 statistics as fused CUDA kernels on NVIDIA GPUs. \pggpu covers eleven
@@ -180,19 +180,19 @@ serious bottleneck.
 A number of software tools have been developed to compute population genetics
 statistics from genomic data. \plink \citep{purcell2007,chang2015} was the first 
 high-performance tool to offer a broad range of genome-wide association as well as 
-other simple population-based summaries. \vcftools \citep{danecek2011} was a
-general-purpose tool that provided command-line access to diversity, $F_{ST}$,
-and LD calculations from \vcf files, but was designed for the sample sizes of
+other simple population-based summaries. \vcftools \citep{danecek2011} is a
+general-purpose tool that provides command-line access to diversity, $F_{ST}$,
+and LD calculations from \vcf files\revpoint{2}{4}, but it was designed for the sample sizes of
 the early 1000 Genomes era. \angsd \citep{korneliussen2014} is a
 high-performance C/C++ tool, but it is oriented towards genotype likelihood 
 workflows and consequently has limited support for population genetics summary 
 statistics. \popgenome \citep{pfeifer2014} offered a
 comprehensive R-based toolkit but has been removed from CRAN and is no longer
-maintained. \scikitallel \citep{miles2024} brought population genetic analyses into 
-the Python ecosystem with NumPy-based array operations, offering a broad repertoire of 
+maintained. \scikitallel \citep{miles2024} brings population genetic analyses into 
+the Python ecosystem with NumPy-based array operations and offers a broad repertoire of 
 statistics including haplotype-based selection scans and $F$-statistics; however,
 it is no longer under active development. \pixy \citep{korunes2021, bailey2025} 
-addressed the important biases that missing data introduce in estimates in $\pi$, 
+addresses the important biases that missing data introduce in estimates in $\pi$, 
 $d_{XY}$, $F_{ST}$, Tajima's $D$, and $\theta_W$, at the cost of computational 
 performance. \clam is a very recent tool that focuses on faster computation of 
 three statistics ($\pi$, $d_{XY}$, and $F_{ST}$) while accounting for missingness 
@@ -209,8 +209,9 @@ performed on the CPU, and statistics are typically computed sequentially along
 genomic windows. For large-scale projects involving windowed genome scans of tens 
 of statistics across many populations, wall-clock times of hours to days are common. 
 This limitation is particularly acute for two-locus statistics such as LD, where 
-pairwise computations over variant sites are inherently $O(n^2)$ and form a bottleneck
- in inference pipelines such as \moments \citep{jouganous2017, ragsdale2019}.
+the number of pairwise computations grows as $O(n_{\mathrm{var}}^2)$ in the number
+of variant sites $n_{\mathrm{var}}$\revpoint{2}{5} (and only linearly in sample size),
+forming a bottleneck in inference pipelines such as \moments \citep{jouganous2017, ragsdale2019}.
 Table~\ref{tab:competitors} summarizes the coverage and capabilities
 of the most commonly used CPU tools alongside \pggpu (this work).
 
@@ -343,7 +344,12 @@ distance-based two-population statistics, the RAiSD
 $\mu$ components~\citep{alachiotis2018}, the diplotype-frequency
 spectrum, and a \texttt{FrequencySpectrum} interface to the
 Achaz~\citep{achaz2009} weighted-SFS framework for custom $\theta$
-estimators. Almost every statistic is also reachable through
+estimators. In that framework, each common estimator of $\theta$
+($\theta_\pi$, $\theta_W$, $\theta_H$, $\theta_L$) is a weighted sum
+over the site-frequency spectrum, and neutrality tests such as
+Tajima's $D$ and Fay and Wu's $H$ compare two such sums; a new choice
+of weights therefore defines a new estimator or test (Supplementary
+Material, Extended feature description)\revpoint{2}{2}. Almost every statistic is also reachable through
 \texttt{windowed\_analysis}, the entry point for genome
 scans using the fused kernels (Design and Implementation). The same
 entry point applies whether the input is an in-memory matrix or a
@@ -490,7 +496,8 @@ to seconds while recovering the expected genome-wide
 signatures: $\pi$ heterogeneity, negative Tajima's $D$ consistent
 with non-equilibrium demography and selection, and elevated Hudson $F_{ST}$ between subspecies.
 Every per-window panel comes from a single call to \pggpu's \texttt{windowed\_analysis}
-function, which will calculate multiple statistics (e.g., this plot) 
+function, which calculates multiple statistics (e.g., all the per-window
+statistics in Figure~\ref{fig:scan})\revpoint{2}{6}
 from the loaded haplotype matrix in a single forward pass.
 
 \begin{figure}[ht]
@@ -607,7 +614,7 @@ the processing of population genetic data was pointed out by
 streaming-to-GPU strategy implemented in \pggpu.
 Because the per-site and per-window summaries each kernel emits
 compose across blocks, the streamed result matches the in-memory
-result; chunking is a strategy bound memory usage, not an approximation.
+result; chunking is a strategy to bound memory usage\revpoint{2}{7}, not an approximation.
 Third, processing windows in tiles---so that working memory
 scales with the tile size ($O(\text{tile\_size}\times n_{\text{hap}}^2)$)
 rather than with the number of windows ($O(n_{\text{windows}}\times n_{\text{hap}}^2)$)---lets
@@ -689,7 +696,7 @@ removing missing-data sites). Statistics whose estimators reduce to
 exact integer counts---site-frequency spectra, two-locus
 haplotype-frequency tallies (Garud's $H$), and Patterson's
 $f_2$---agree exactly. Statistics that involve harmonic sums or
-unbiased corrections ($\theta_W$, Tajima's $D$) agree to a relative
+corrections that make the estimator unbiased\revpoint{2}{9} ($\theta_W$, Tajima's $D$) agree to a relative
 error of at most $5\times 10^{-4}$ (Table~\ref{tab:accuracy}). A
 directly comparable Hudson $F_{ST}$ computation against \plinktwo on
 simulated \msprime data agrees to $1.7\times 10^{-8}$, and the
@@ -805,18 +812,22 @@ roundoff, with $|r| > 0.88$ through PC5.}
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.85\textwidth]{missing_data_bias.pdf}
-\caption{Bias of \pggpu's nucleotide-diversity estimator under
-randomly induced missing genotypes (200 \msprime replicates per
-missing-data rate). The estimator is unbiased across missing rates
-from 0 to 60\%, mirroring the per-site valid-sample-count handling
-implemented for all single-population diversity estimators.}
+\caption{Bias of \pggpu's diversity estimators and Tajima's $D$ under
+genotypes made missing completely at random (100 haplotypes; 200
+\msprime replicates per missing-data rate; per-site valid-sample
+counts, \texttt{missing\_data='include'}). Left: mean estimate divided
+by the true $\theta$ for $\theta_\pi$, $\theta_W$, $\theta_H$, and
+$\theta_L$; all four stay at 1 for missing rates from 0 to 60\%.
+Right: mean Tajima's $D$ with its standard error over replicates; it
+is the same at every missing rate, including 0\%, so missing data
+does not bias it.}
 \label{fig:missing_bias}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.85\textwidth]{moments_ld_validation.pdf}
-\caption{\pggpu The accuracy and speed of parsing LD statistics, against
+\caption{Accuracy and speed of parsing LD statistics with \pggpu, against
 \moments. Left: raw two-locus LD-statistic sums ($D^2$, $Dz$,
 $\pi_2$, $H$) for a four-population split simulation (10 replicates;
 105 statistics). Right: per-replicate parsing time on
@@ -936,7 +947,8 @@ $n_{\mathrm{hap}}\times n_{\mathrm{var}}$ 8-bit integer array (with $-1$
 denoting a missing genotype), variant positions, and optional named
 sample sets. The companion \texttt{GenotypeMatrix} stores unphased
 diploid genotypes as an $n_{\mathrm{samp}}\times n_{\mathrm{var}}$ 
-8-bit unsigned-integer array---a layout chosen so that kernels whose
+8-bit integer array of alternate-allele counts (0, 1, or 2, with $-1$
+denoting a missing genotype)\revpoint{2}{8}---a layout chosen so that kernels whose
 arithmetic factorizes over the genotype tabulation $(n_{AA}, n_{Aa},
 n_{aa})$ read contiguous memory. Both classes retain a single canonical
 buffer per object and route between CPU (\numpy) and GPU (\cupy)
@@ -1044,7 +1056,7 @@ speedup ($\sim$1{,}750$\times$) is realized.
 
 \pggpu provides a drop-in replacement for the LD-parsing module of
 \moments \citep{ragsdale2019}: the \texttt{compute\_ld\_statistics}
-function consumes the same \vcf / recombination-map / population-file
+function consumes the same \vcf{}, recombination-map, and population-file\revpoint{2}{10}
 inputs and returns a dictionary in \moments' canonical schema
 \texttt{(bins, sums, stats, pops)}, so existing infrastructure
 (\texttt{moments.\allowbreak LD.\allowbreak Parsing.\allowbreak bootstrap\_data}, \texttt{optimize\_log\_lbfgsb},
