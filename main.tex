@@ -529,10 +529,13 @@ scan of chromosome 3R---loading 10.9 million phased variants from
 GPU, and computing 19 windowed statistics in 100\,kb / 10\,kb
 windows plus per-population and joint SFS---takes 72 seconds total
 wall time, of which 21 seconds is GPU compute
-(Figure~\ref{fig:scan})\revpoint{3}{8}. The same workflow expressed in
-\scikitallel runs in roughly 75 minutes (windowed statistics alone),
-so a single A100 reduces the runtime from over an hour
-to seconds while recovering the expected genome-wide
+(Figure~\ref{fig:scan})\revpoint{3}{8}. On the same hardware,
+\scikitallel's functions for the statistics it covers---all but
+$\theta_H$, $\theta_L$, Fay and Wu's $H$, Zeng's $E$, and
+$d_a$---take 566 seconds of compute (682 seconds with loading),
+dominated by nSL (377\,s) and Weir--Cockerham $F_{ST}$ (149\,s), so
+\pggpu computes the larger set about $27\times$ faster\llabel{allelworkflow}
+while recovering the expected genome-wide
 signatures: $\pi$ heterogeneity, negative Tajima's $D$ consistent
 with non-equilibrium demography and selection, and elevated Hudson $F_{ST}$ between subspecies.
 Every per-window panel comes from a single call to \pggpu's \texttt{windowed\_analysis}
