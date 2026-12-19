@@ -479,9 +479,9 @@ LD comparison is run on the first $10{,}000$ SNPs (200 haplotypes) to
 keep the \scikitallel reference tractable; all other statistics are
 on the full chromosome arm. Bars show the ratio of wall-clock times:
 \scikitallel on two 24-core AMD EPYC 7413 CPUs over \pggpu on one
-NVIDIA A100 80\,GB PCIe GPU of the same node; orange bars indicate statistics where \scikitallel's
-existing optimized implementation limits the achievable gain
-(typically $<10\times$).}
+NVIDIA A100 80\,GB PCIe GPU of the same node. Pale blue bars, left of
+the dotted $10\times$ line, mark statistics where \scikitallel's
+existing optimized implementation limits the achievable gain.}
 \label{fig:speedups}
 \end{figure}
 
@@ -822,7 +822,7 @@ Companion to Figure~\ref{fig:speedups}.}
 \includegraphics[width=0.9\textwidth]{benchmark_simulated.pdf}
 \caption{Performance comparison on simulated \msprime data
 (two-population split, $N_e = 10^4$, 10\,Mb sequence,
-500 diploid individuals per population) against \scikitallel and
+500 diploid individuals per population, 45{,}685 biallelic sites) against \scikitallel and
 \plinktwo on shared statistics. The simulated benchmark provides a
 controlled cross-check of the Ag1000G results in
 Figure~\ref{fig:speedups}.}
