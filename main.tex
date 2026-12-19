@@ -4,7 +4,7 @@
 %% Some formatting stuff
 \usepackage{authblk}
 \usepackage{fancyhdr}
-%\usepackage{lineno}
+\usepackage{lineno}
 \usepackage{hyperref}
 \usepackage{booktabs, array, longtable}
 \usepackage{multirow}
@@ -83,7 +83,6 @@
 \usepackage[backend=biber,style=authoryear]{biblatex}
 \addbibresource{refs.bib}
 
-%\linenumbers
 \renewcommand*{\bibfont}{\fontsize{10}{12}\selectfont}
 
 \newcommand{\beginsupplement}{%
@@ -112,9 +111,29 @@
 
 \date{\small{\today{}}}
 
+%%%%%% Revision-mode infrastructure %%%%%%
+% Normal builds (`make`) leave \revisionmode undefined: the \revpoint /
+% \revref / \llabel / \llname tags in the text expand to nothing.
+% The revision build (`make revision`) compiles this file with
+%   pdflatex -jobname=main_revision "\def\revisionmode{}\input{main}"
+% which turns on line numbers and appends the point-by-point response
+% document (mbe_rev1/review-responses.tex) after the supplement.
+\ifdefined\revisionmode
+  \input{mbe_rev1/review-response-commands}
+\else
+  \providecommand{\revpoint}[2]{}%
+  \providecommand{\revref}{}%
+  \providecommand{\revreffull}[2]{}%
+  \providecommand{\llabel}[1]{}%
+  \providecommand{\llname}[1]{}%
+\fi
+
 \begin{document}
 
 \maketitle
+
+% Line numbers in the manuscript body for reviewer reference (revision only).
+\ifdefined\revisionmode\linenumbers\fi
 
 \begin{abstract}
 Population genetics summary
@@ -1234,5 +1253,29 @@ assignments on the two sides of the ratio without manual bookkeeping.
  & Excess kurtosis of distances & \citep{schrider2018} \\
 
 \end{longtable}
+
+% === Review Responses (extracted to a separate PDF by the Makefile) ===
+% Revision build only. Records the absolute page number where the
+% responses begin into review-responses-pagenum.txt so the Makefile can
+% split main_revision.pdf into the manuscript and the response document.
+\ifdefined\revisionmode
+  \clearpage
+  \newwrite\pageinfo
+  \immediate\openout\pageinfo=review-responses-pagenum.txt
+  \immediate\write\pageinfo{\thepage}
+  \immediate\closeout\pageinfo
+  \setcounter{page}{1}
+  \label{review-responses-start}
+  \nolinenumbers
+  \pagestyle{plain}
+  \fancyhead[L]{}
+  \fancyhead[R]{}
+  \begin{center}
+  {\LARGE \textbf{Response to Reviewers}}\\[1em]
+  {\large GPU accelerated population genetics statistics using \pggpu}
+  \end{center}
+  \vskip 2em
+  \input{mbe_rev1/review-responses}
+\fi
 
 \end{document}

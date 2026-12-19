@@ -23,3 +23,13 @@
 # Vim
 *.swo
 *.swp
+
+# Revision PDFs and generated diff artifacts
+main_revision.pdf
+main_revision_only.pdf
+review-responses.pdf
+review-diff.pdf
+review-responses-pagenum.txt
+review-diff.tex
+main-for-diff.tex
+.diff-orig/

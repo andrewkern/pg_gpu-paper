@@ -1,0 +1,148 @@
+14-Aug-2026
+
+MS: MBE-26-0608
+Title: GPU accelerated population genetics statistics using pg_gpu
+
+Dear Dr. Kern:
+
+The in-depth review of your manuscript by the editors and the peer reviewers is now complete. Based on their assessment, it is clear that your manuscript requires a substantial revision before it can be considered further for publication in MBE. Comments from the editors and external reviewers are included below.
+
+We invite you to revise your manuscript within 60 days and submit it for further consideration. If you need an extension, please contact Chloe Masten by e-mail (eassist.mbe@publishingsolutions.net) before the deadline. If your revision option expires and you still intend to submit a revision, please also contact the editorial office.
+
+Please note that all articles accepted for publication will be published as Open Access and subject to payment of an Article Processing Charge (APC). Find out more on our Open Access page here:  https://academic.oup.com/mbe/pages/Open_Access
+
+If you are planning to promote your manuscript in the press, please contact the Editorial Office (eassist.mbe@publishingsolutions.net)  as soon as possible so we can take appropriate action.
+
+Most importantly, the revised manuscript will be subject to editorial and external reviews, and its eventual acceptance depends on the reviewers’ and editors' enthusiasm. Note that manuscripts invited to be revised are accepted at a very high rate. But, manuscripts deemed to require more than one major revision are often rejected. So, you must revise it to satisfy all editorial and reviewer concerns. A re-review by original and new reviewers may raise additional concerns, so anticipate them in advance and change thoroughly.
+
+You can create a revision by using the URL: *** PLEASE NOTE: This is a two-step process. After clicking on the link, you will be directed to a webpage to confirm. ***
+
+*** PLEASE NOTE: This is a two-step process. After clicking on the link, you will be directed to a webpage to confirm. ***
+
+[revision link removed]
+
+Following is a checklist of needed actions and files.
+
+[#1]  Number and respond to each of the comments of the reviewers and the Editor. You must enter these comments in the Authors' Response section on the website when you submit the revision.
+
+[#2]  Please follow the Author Guidelines at: (https://academic.oup.com/mbe/pages/General_Instructions
+In the File Upload section of the submission website, please provide the following:
+
+[#3]  Upload a file in DOC/DOCX format, RTF format, or LaTeX format containing the text, tables and figure legends. If you are submitting a LaTex/Tex file, please include accompanying .tex files (e.g., .bib, .sty, .cls,.bst).
+
+[#4]  Upload files containing high-resolution figures – this does not apply to any supplementary figures. If you have color figures, please confirm which ones are to be published in color in print. If you have color figures that are to be published color online only, please ensure the figure legends do not refer to color.  Images are required as high-resolution files (600-1200 dpi for line drawings and 350 dpi for color and half-tone artwork). Most formats are acceptable, including eps, tiff, pdf, jpg, and Powerpoint.
+
+[#5]  Upload a copy of the manuscript in PDF (for “Advance Access”) that contains the complete manuscript, including text, any tables, figure legends, and figures, but excluding any supplementary material.
+
+[#6]  Upload any supplementary information files. There is no limit on supplementary files.  All supplementary information, including supplementary tables and supplementary figure legends, must be uploaded separately as "supplementary files" and not placed in the manuscript. (https://academic.oup.com/mbe/pages/Supplementary_Information).
+
+[#7]  Double-check the format of citations and references to ensure that they meet MBE requirements (https://academic.oup.com/mbe/pages/General_Author_Guidelines#References). Failure to do so will result in a delay in manuscript processing.
+
+[#8]  Double-check the format for revisions.  Articles, Letters, Brief Communications, Perspectives, Reviews, and Protocols all have different format requirements.
+Articles must have headings in order: Introduction, Results, Discussion, and Materials and Methods. Results and Discussion may be combined. Subsections are allowed throughout.
+Brief Communications must be in the resources category.
+  (https://academic.oup.com/mbe/pages/manuscript_types)
+
+[#9] Your original files will be available to you when you upload your revised manuscript. Please delete any redundant files before completing the submission.
+
+We look forward to receiving a revised version of the manuscript for further consideration.
+
+Sincerely,
+
+Board of Editors
+Molecular Biology and Evolution
+
+Associate Editor
+Editors’ comments to the author:
+Dear authors,
+Sorry for the delay in the reviewing process. Three reviewers and myself have read and evaluated your manuscript. As you can see all reviewers are positive and it is indeed a nice technical contribution to the field of population genetics. The reviewers have some rather minor comments to improve the manuscript. I look forward to receive a revised version.
+Best regards.
+
+Reviewers' comments:
+Reviewer: 1
+
+Comments to the Author
+This article introduces pg_gpu, a Python library for GPU-accelerated population-genetic summary statistics.
+The collection of multiple statistics within a single library is interesting and useful. Also, the idea of combining fused kernels with chunking makes the solution scalable to large dataset sizes, which is important.
+
+LD computation typically scales linearly with the sample size and quadratically with the number of SNPs/sites. The authors should double check what is written in the abstract.
+
+Also, speedup numbers should be presented together with the reference, otherwise they cannot be interpreted by the reader (I am referring to the abstract again).
+
+Given that pg_gpu includes GPU acceleration and LD, I would suggest that the authors take a look and consider in their work the following:
+
+A Portable GPU Framework for SNP Comparisons (https://ieeexplore.ieee.org/stamp/stamp.jsp?arnumber=8778205)
+
+and
+
+quickLD: An efficient software for linkage disequilibrium analyses (https://onlinelibrary.wiley.com/doi/full/10.1111/1755-0998.13438)
+
+
+The main value of the proposed work is the GPU acceleration of the statistics and the collection of many of them within a single library.
+The fact that only NVIDIA GPUs are supported is quite a limiting factor. Can the code run on CPUs as well?
+Can the authors include explicit comparisons with the native implementations of the methods/tools they have integrated in pg_gpu? As a potential user, I would like to understand what performance gain/loss am I accepting by choosing to use pg_gpu instead of PLINK2, for example? Table 2 includes many statistics, but comparisons are presented only against a small set of tools.
+
+Can the authors include a time-breakdown for the biobank-scale genome scan? Stating that a run takes 16 minutes on a high-end data center GPU can be rather misleading since typically most of the time is spent on reading data from disk. The issue is further exacerbated by reading non-compressed VCF files.
+
+Reviewer: 2
+
+Comments to the Author
+In this paper, Pope and colleagues present pg_gpu, a python software package for computing a huge number of different population genetics summary statistics using GPUs.  They show that their software is numerically accurate (but see below) and extremely fast compared to CPU implementations.  Overall, I found the paper clear and generally well-written.  The package itself is a tour de force that I imagine will be extremely useful to the population genetics community.  I installed the packaged via pip, which was a breeze, and ran most of the example scripts and was very impressed.  The GitHub repo also appears to be organized well and contain lots of documentation, and appears to already be actively used by the community and maintained by the authors.   I have two relatively minor comments on the paper, and then a handful of typos that I list below in the hopes that they are useful to the authors.
+
+
+
+Minor comments:
+
+- Could the authors comment on the error in \theta_W and Tajima's D (c.f., Table S1)?  It seems like every other statistics have really exceptionally low relative errors, but these seem a bit surprisingly high to me. Is this a pure floating point thing?  If so, why are the errors so much larger than for other statistics, like Fst (which presumably is based on pi as well...).  Likewise with the lower accuracy for PCA.  Is this a difference in algorithm?  Something about floating points?  The errors are obviously pretty small and probably wouldn't matter in practice, but they're large enough to make me a bit worried that it's more than just floating point stuff.
+
+- Bottom of p. 8:  The Achaz framework is mentioned a few times.  It's a really nice and beautiful framework, but might be unfamiliar to some readers.  If the authors wish to highlight this use of pg_gpu, it might be worth spending a sentence or two giving a high-level summary of the framework. Some of this is covered in the supplement, so perhaps just a pointer to the supplement would be sufficient.
+
+
+
+Typos and very minor comments:
+
+- Abstract: "scales as $O(n^2)$ in sample size" -- I am a bit confused here.  I could see comparing different haplotypes potentially requiring time quadratic in the sample size, but for LD shouldn't it be quadratic in the number of variants. Apologies if I am missing something.
+
+- When listing the contributions of previous software in the second paragraph of the introduction, I found the use of past tense odd as many of these packages still exist and can still be used.
+
+- Bottom of p. 2: "where pairwise computations over variant sites are inherently $O(n^2)$" -- it would be good to clarify what "n" is meant here.  Presumably sites, but there is some ambiguity with sample size (e.g., number of haploids)
+
+- Top of p. 7: I found "(e.g., this plot)" to be a bit confusing.  I think it's referring to Figure 2.  If so it might be clearer to just say "(e.g., the statistics presented in Figure 2)" or something like that.
+
+- Middle of p. 8: "chunking is a strategy bound memory usage" --> "chunking is a strategy to bound memory usage" (I think)
+
+- In the supplement (p. 28) it's mentioned that the diploid genotype matrix is stored as unsigned ints.  Does that mean that missing diploid genotypes are not supported?
+
+- Supplement (p. 16) "unbiased corrections" --> maybe "corrections ensure unbiasedness"?
+
+- Supplement (p. 29) The "/" after "consumes the same VCF" seems uncentered (maybe a missing space?)
+
+Reviewer: 3
+
+Comments to the Author
+This manuscript presents pg_gpu, a Python package for running population-genetic estimators on GPUs. The key innovation is to use hand-tuned, optimized CUDA kernels for related statistics, which reduces memory traffic and improves performance.
+
+My overall opinion of this paper is favorable. Almost all of commonly-used statistical estimators I can think of (for popgen anyways) are implemented, and the performance gains over widely used existing packages like PLINK and scikit-allel are impressive. It is a nice contribution, and I think the community will find it useful. I have a few questions and comments that I hope will improve the method and presentation.
+
+# Comments
+
+- I was able to easily download the software and run their example notebook. A few notes on this:
+ * If I strip the phasing out of data/gamb.X.8-12Mb.n100.derived.vcf.gz (i.e. convert "|" to "/" in the VCF genotypes), nothing changes. Thus it is possible to incorrectly compute phase-aware statistics like iHS or nSL on unphased data. Your software should guard against this!
+ * Can allele polarization be specified? Does your implementation use the AA= field when present? The ancestral allele is not always equal to REF.
+ * How are multiallelic sites handled?
+
+- The claims made about matching to "machine precision" or "withing floating-point error" don't seem to be supported by Table S1; it appears they are in some cases only agreeing to 4 or 5 significant figures. This is fine; in my experience, it's often not possible to get machine precision agreement as the floating point implementation on Nvidia GPUs is substantially different from that of CPUs. But the discussion should be made to match the results shown.
+
+- tskit is omitted because it does not operate natively on a genotype matrix -- fair enough, but I'm still curious to know if it's faster to a) use tskit-native statistics, which are themselves highly optimized, or b) dump my tree sequence to a genotype matrix and use pg_gpu. By omitting tskit the paper misses a key comparison that is relevant in some use cases.
+
+- (More of a comment, not necessary for this revision) Lots of organisms are polyploid, and (at least) the frequency spectrum-based stats still make sense in this case. Would it be feasible to extend the package to handle polyploid dosages?
+
+- Abstract/main text: doesn't estimating pairwise LD scale quadratically in the number of variants, not haplotypes? Maybe I'm misinterpreting what $n$ stands for here.
+
+- Figure 2: caption says wall time is 168s, but the lower-right panel says 115.4s. Please reconcile.
+
+- Figure S6: I think the caption only talks about one of the two panels?
+
+- Figure S7: the ink:information ratio of this figure seems very high. Also, the caption begins "pg_gpu The accuracy..."
+
+- Figure S11: what does "larger than the GPU" mean? Larger than its memory capacity? Also this figure is very hard to read on the page, consider revising or breaking it into multiple plots.

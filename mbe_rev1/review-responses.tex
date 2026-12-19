@@ -1,0 +1,309 @@
+% Cover letter and point-by-point reviewer responses.
+% Reviewer text is verbatim from decision_letter.txt, with only the escapes
+% LaTeX needs (\_, \#, \url{}, and $...$ around math typed bare).
+% \reply{...} blocks are TODO placeholders to be filled in during the
+% revision.
+% Wherever a change is made in the manuscript in response to a point,
+% mark the manuscript line with \revpoint{R}{P} and cite it here with
+% \revref (inside the matching {point}) or \revreffull{R}{P}.
+% For a line that several replies cite, put \llabel{name} in the
+% manuscript and cite it with \llname{name}.
+%
+% Reviewer labels used for \revpoint: E (editor), 1, 2, 3.
+
+\begin{minipage}[b]{2.5in}
+  Resubmission Cover Letter \\
+  {\it Molecular Biology and Evolution} \\
+  Manuscript MBE-26-0608
+\end{minipage}
+\hfill
+\begin{minipage}[b]{3.0in}
+  \raggedleft
+  Andrew D. Kern (on behalf of all authors) \\
+  \today
+\end{minipage}
+
+\vskip 2em
+
+\noindent
+{\bf Dear Editor,}
+
+\vskip 1em
+
+TODO
+
+\vskip 2em
+
+\noindent\hspace{4em}
+\begin{minipage}{4.5in}
+\noindent
+{\bf Sincerely,}
+
+\vskip 2em
+
+{\bf
+  Andrew D. Kern (on behalf of all authors)
+}\\
+\end{minipage}
+
+\vskip 4em
+
+\pagebreak
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Editor's comments. Set up by hand rather than with \reviewersection so
+% the heading doesn't read "Reviewer E"; points are tagged \revpoint{E}{P}.
+\renewcommand{\thereviewer}{E}
+\setcounter{point}{0}
+\section*{Associate Editor:}
+
+\begin{itquote}
+Dear authors,
+Sorry for the delay in the reviewing process. Three reviewers and myself have read and evaluated your manuscript. As you can see all reviewers are positive and it is indeed a nice technical contribution to the field of population genetics. The reviewers have some rather minor comments to improve the manuscript. I look forward to receive a revised version.
+Best regards.
+\end{itquote}
+
+\reply{TODO}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Changes not tied to one reviewer point. Replies can link here with
+% \hyperref[sec:additional]{Additional changes}.
+\section*{Additional changes:}
+\phantomsection\label{sec:additional}
+
+\noindent
+TODO
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\reviewersection{1}
+
+\begin{itquote}
+This article introduces pg\_gpu, a Python library for GPU-accelerated population-genetic summary statistics.
+The collection of multiple statistics within a single library is interesting and useful. Also, the idea of combining fused kernels with chunking makes the solution scalable to large dataset sizes, which is important.
+\end{itquote}
+
+\reply{TODO}
+
+% Reviewer 1 point #1
+\begin{point}{} % LD scaling in the abstract
+LD computation typically scales linearly with the sample size and quadratically with the number of SNPs/sites. The authors should double check what is written in the abstract.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 1 point #2
+\begin{point}{} % speedups need their reference
+Also, speedup numbers should be presented together with the reference, otherwise they cannot be interpreted by the reader (I am referring to the abstract again).
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 1 point #3
+\begin{point}{} % GPU SNP-comparison framework and quickLD
+Given that pg\_gpu includes GPU acceleration and LD, I would suggest that the authors take a look and consider in their work the following:
+
+A Portable GPU Framework for SNP Comparisons (\url{https://ieeexplore.ieee.org/stamp/stamp.jsp?arnumber=8778205})
+
+and
+
+quickLD: An efficient software for linkage disequilibrium analyses (\url{https://onlinelibrary.wiley.com/doi/full/10.1111/1755-0998.13438})
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 1 point #4
+\begin{point}{} % NVIDIA only; CPU execution
+The main value of the proposed work is the GPU acceleration of the statistics and the collection of many of them within a single library.
+The fact that only NVIDIA GPUs are supported is quite a limiting factor. Can the code run on CPUs as well?
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 1 point #5
+\begin{point}{} % comparisons with native implementations (e.g. PLINK2)
+Can the authors include explicit comparisons with the native implementations of the methods/tools they have integrated in pg\_gpu? As a potential user, I would like to understand what performance gain/loss am I accepting by choosing to use pg\_gpu instead of PLINK2, for example? Table 2 includes many statistics, but comparisons are presented only against a small set of tools.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 1 point #6
+\begin{point}{} % time breakdown of the biobank-scale scan; disk I/O
+Can the authors include a time-breakdown for the biobank-scale genome scan? Stating that a run takes 16 minutes on a high-end data center GPU can be rather misleading since typically most of the time is spent on reading data from disk. The issue is further exacerbated by reading non-compressed VCF files.
+\end{point}
+
+\reply{TODO}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\reviewersection{2}
+
+\begin{itquote}
+In this paper, Pope and colleagues present pg\_gpu, a python software package for computing a huge number of different population genetics summary statistics using GPUs.  They show that their software is numerically accurate (but see below) and extremely fast compared to CPU implementations.  Overall, I found the paper clear and generally well-written.  The package itself is a tour de force that I imagine will be extremely useful to the population genetics community.  I installed the packaged via pip, which was a breeze, and ran most of the example scripts and was very impressed.  The GitHub repo also appears to be organized well and contain lots of documentation, and appears to already be actively used by the community and maintained by the authors.   I have two relatively minor comments on the paper, and then a handful of typos that I list below in the hopes that they are useful to the authors.
+\end{itquote}
+
+\reply{TODO}
+
+\subsection*{Minor comments:}
+
+% Reviewer 2 point #1
+\begin{point}{} % theta_W, Tajima's D and PCA errors in Table S1
+Could the authors comment on the error in $\theta_W$ and Tajima's D (c.f., Table S1)?  It seems like every other statistics have really exceptionally low relative errors, but these seem a bit surprisingly high to me. Is this a pure floating point thing?  If so, why are the errors so much larger than for other statistics, like Fst (which presumably is based on pi as well...).  Likewise with the lower accuracy for PCA.  Is this a difference in algorithm?  Something about floating points?  The errors are obviously pretty small and probably wouldn't matter in practice, but they're large enough to make me a bit worried that it's more than just floating point stuff.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 2 point #2
+\begin{point}{} % summary of the Achaz framework
+Bottom of p. 8:  The Achaz framework is mentioned a few times.  It's a really nice and beautiful framework, but might be unfamiliar to some readers.  If the authors wish to highlight this use of pg\_gpu, it might be worth spending a sentence or two giving a high-level summary of the framework. Some of this is covered in the supplement, so perhaps just a pointer to the supplement would be sufficient.
+\end{point}
+
+\reply{TODO}
+
+\subsection*{Typos and very minor comments:}
+
+% Reviewer 2 point #3
+\begin{point}{} % O(n^2) in sample size, abstract
+Abstract: ``scales as $O(n^2)$ in sample size'' -- I am a bit confused here.  I could see comparing different haplotypes potentially requiring time quadratic in the sample size, but for LD shouldn't it be quadratic in the number of variants. Apologies if I am missing something.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 2 point #4
+\begin{point}{} % past tense for existing software
+When listing the contributions of previous software in the second paragraph of the introduction, I found the use of past tense odd as many of these packages still exist and can still be used.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 2 point #5
+\begin{point}{} % what n is in O(n^2), p. 2
+Bottom of p. 2: ``where pairwise computations over variant sites are inherently $O(n^2)$'' -- it would be good to clarify what ``n'' is meant here.  Presumably sites, but there is some ambiguity with sample size (e.g., number of haploids)
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 2 point #6
+\begin{point}{} % "(e.g., this plot)", p. 7
+Top of p. 7: I found ``(e.g., this plot)'' to be a bit confusing.  I think it's referring to Figure 2.  If so it might be clearer to just say ``(e.g., the statistics presented in Figure 2)'' or something like that.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 2 point #7
+\begin{point}{} % "strategy bound memory", p. 8
+Middle of p. 8: ``chunking is a strategy bound memory usage'' --> ``chunking is a strategy to bound memory usage'' (I think)
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 2 point #8
+\begin{point}{} % unsigned ints and missing diploid genotypes, supplement p. 28
+In the supplement (p. 28) it's mentioned that the diploid genotype matrix is stored as unsigned ints.  Does that mean that missing diploid genotypes are not supported?
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 2 point #9
+\begin{point}{} % "unbiased corrections", supplement p. 16
+Supplement (p. 16) ``unbiased corrections'' --> maybe ``corrections ensure unbiasedness''?
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 2 point #10
+\begin{point}{} % uncentered "/", supplement p. 29
+Supplement (p. 29) The ``/'' after ``consumes the same VCF'' seems uncentered (maybe a missing space?)
+\end{point}
+
+\reply{TODO}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\reviewersection{3}
+
+\begin{itquote}
+This manuscript presents pg\_gpu, a Python package for running population-genetic estimators on GPUs. The key innovation is to use hand-tuned, optimized CUDA kernels for related statistics, which reduces memory traffic and improves performance.
+
+My overall opinion of this paper is favorable. Almost all of commonly-used statistical estimators I can think of (for popgen anyways) are implemented, and the performance gains over widely used existing packages like PLINK and scikit-allel are impressive. It is a nice contribution, and I think the community will find it useful. I have a few questions and comments that I hope will improve the method and presentation.
+\end{itquote}
+
+\reply{TODO}
+
+\subsection*{\# Comments}
+
+% Reviewer 3 point #1
+\begin{point}{} % no guard against phase-aware statistics on unphased data
+I was able to easily download the software and run their example notebook. A few notes on this:
+
+If I strip the phasing out of data/gamb.X.8-12Mb.n100.derived.vcf.gz (i.e. convert ``|'' to ``/'' in the VCF genotypes), nothing changes. Thus it is possible to incorrectly compute phase-aware statistics like iHS or nSL on unphased data. Your software should guard against this!
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #2
+\begin{point}{} % allele polarization and the AA= field
+Can allele polarization be specified? Does your implementation use the AA= field when present? The ancestral allele is not always equal to REF.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #3
+\begin{point}{} % multiallelic sites
+How are multiallelic sites handled?
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #4
+\begin{point}{} % "machine precision" claims vs Table S1
+The claims made about matching to ``machine precision'' or ``withing floating-point error'' don't seem to be supported by Table S1; it appears they are in some cases only agreeing to 4 or 5 significant figures. This is fine; in my experience, it's often not possible to get machine precision agreement as the floating point implementation on Nvidia GPUs is substantially different from that of CPUs. But the discussion should be made to match the results shown.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #5
+\begin{point}{} % tskit-native statistics vs genotype matrix + pg_gpu
+tskit is omitted because it does not operate natively on a genotype matrix -- fair enough, but I'm still curious to know if it's faster to a) use tskit-native statistics, which are themselves highly optimized, or b) dump my tree sequence to a genotype matrix and use pg\_gpu. By omitting tskit the paper misses a key comparison that is relevant in some use cases.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #6
+\begin{point}{} % polyploid dosages (not needed for this revision)
+(More of a comment, not necessary for this revision) Lots of organisms are polyploid, and (at least) the frequency spectrum-based stats still make sense in this case. Would it be feasible to extend the package to handle polyploid dosages?
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #7
+\begin{point}{} % LD scaling: variants, not haplotypes
+Abstract/main text: doesn't estimating pairwise LD scale quadratically in the number of variants, not haplotypes? Maybe I'm misinterpreting what $n$ stands for here.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #8
+\begin{point}{} % Figure 2: 168 s caption vs 115.4 s panel
+Figure 2: caption says wall time is 168s, but the lower-right panel says 115.4s. Please reconcile.
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #9
+\begin{point}{} % Figure S6 caption covers one panel
+Figure S6: I think the caption only talks about one of the two panels?
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #10
+\begin{point}{} % Figure S7 ink ratio; caption typo
+Figure S7: the ink:information ratio of this figure seems very high. Also, the caption begins ``pg\_gpu The accuracy...''
+\end{point}
+
+\reply{TODO}
+
+% Reviewer 3 point #11
+\begin{point}{} % Figure S11: "larger than the GPU"; readability
+Figure S11: what does ``larger than the GPU'' mean? Larger than its memory capacity? Also this figure is very hard to read on the page, consider revising or breaking it into multiple plots.
+\end{point}
+
+\reply{TODO}
