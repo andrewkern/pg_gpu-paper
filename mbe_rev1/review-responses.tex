@@ -261,21 +261,57 @@ I was able to easily download the software and run their example notebook. A few
 If I strip the phasing out of data/gamb.X.8-12Mb.n100.derived.vcf.gz (i.e. convert ``|'' to ``/'' in the VCF genotypes), nothing changes. Thus it is possible to incorrectly compute phase-aware statistics like iHS or nSL on unphased data. Your software should guard against this!
 \end{point}
 
-\reply{TODO}
+\reply{Thank you for testing this. The reviewer is right that the submitted
+version (\pggpu 0.1.0) did not guard against it. Our current release, which accompanies this revision
+(\pggpu 0.2.0), does. Every \texttt{HaplotypeMatrix} now records whether its
+data are phased. The loaders do not infer phase from the input, because a
+\texttt{|} separator alone does not show that the genotypes were phased
+reliably; a \vcf therefore loads as unphased unless the user declares it
+phased (\texttt{phased=True}, or \texttt{set\_phased()}). Each
+phase-dependent statistic, including iHS, nSL, XP-EHH, EHH, Garud's $H$,
+haplotype diversity, and haplotype-based LD, emits an
+\texttt{UnphasedDataWarning} on a matrix that is not declared phased, and
+the warning names an unphased alternative if an implemented one exists (for example,
+Garud's $H$ on a \texttt{GenotypeMatrix} uses multilocus-genotype
+frequencies). We repeated the reviewer's test with \pggpu 0.2.0: the
+example \vcf as distributed and the same file with every \texttt{|}
+changed to \texttt{/} both load as unphased, and iHS and nSL warn on both.
+We describe this behavior in Design and Implementation \revref.}
 
 % Reviewer 3 point #2
 \begin{point}{} % allele polarization and the AA= field
 Can allele polarization be specified? Does your implementation use the AA= field when present? The ancestral allele is not always equal to REF.
 \end{point}
 
-\reply{TODO}
+\reply{Yes, in the current release. \pggpu reads allele code 0 as the ancestral
+allele, and since version 0.2.0 every \texttt{HaplotypeMatrix} records
+whether that is true (a \texttt{polarized} flag). \texttt{from\_vcf} and
+\texttt{from\_zarr} take an \texttt{ancestral=} argument that recodes
+each site by an ancestral-allele INFO field such as \texttt{AA}; the sites
+with no known ancestral allele are dropped and counted in an
+\texttt{UnknownAncestralWarning}. A loaded matrix can also be recoded from
+an array of ancestral alleles (\texttt{polarize}), or declared polarized
+when REF is already the ancestral allele. Each statistic that reads the
+derived state ($\theta_H$, $\theta_L$, Fay and Wu's $H$, Zeng's $E$, the
+unfolded SFS, iHS, nSL, etc.) emits an
+\texttt{UnpolarizedDataWarning} when the matrix is not marked polarized.
+We describe this in Design and Implementation \revref.}
 
 % Reviewer 3 point #3
 \begin{point}{} % multiallelic sites
 How are multiallelic sites handled?
 \end{point}
 
-\reply{TODO}
+\reply{In our latest version, \pggpu counts each allele at a multiallelic site on
+its own, which is how \tskit defines its statistics: a site with $k$
+alleles contributes $k-1$ mutations to the number of segregating sites,
+and each derived allele has its own entry in the site-frequency spectrum.
+On sites with two alleles this gives the canonical values. The statistics
+that are defined only for two alleles drop multiallelic sites and report
+how many with a \texttt{BiallelicOnlyWarning}. The fused windowed kernels
+count allele codes up to 7; a window that contains a higher code skips
+those sites and reports them with a \texttt{MultiallelicCapWarning}. We
+describe this in Design and Implementation \revref.}
 
 % Reviewer 3 point #4
 \begin{point}{} % "machine precision" claims vs Table S1
@@ -296,7 +332,15 @@ tskit is omitted because it does not operate natively on a genotype matrix -- fa
 (More of a comment, not necessary for this revision) Lots of organisms are polyploid, and (at least) the frequency spectrum-based stats still make sense in this case. Would it be feasible to extend the package to handle polyploid dosages?
 \end{point}
 
-\reply{TODO}
+\reply{Thank you for the suggestion. At present a \texttt{HaplotypeMatrix} is
+haploid or diploid (one or two rows per sample). The statistics computed
+from per-haplotype allele counts---diversity, divergence, the
+site-frequency spectrum, and the weighted-SFS estimators---do not use
+the grouping of rows into individuals, so extending them to higher
+ploidy needs mainly the loaders and the per-individual statistics (for
+example observed heterozygosity) to accept more rows per sample. We
+agree that this is a feasible and useful extension, and we plan to add
+it in a future release.}
 
 % Reviewer 3 point #7
 \begin{point}{} % LD scaling: variants, not haplotypes

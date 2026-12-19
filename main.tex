@@ -325,7 +325,29 @@ of statistics and runs the fewest such kernels that together cover the
 request. If the data are too large to fit in GPU memory at once, the
 same kernels stream over the input in chunks whose size is picked
 automatically, so a whole chromosome arm of $\sim$10 million variants
-fits on one A100 without any tuning by the user. Full details---the array layouts, 
+fits on one A100 without any tuning by the user.
+
+Phased input, ancestral alleles, and multiallelic sites are three properties of the input
+that \pggpu handles gracefully on the data object.
+First, every \texttt{HaplotypeMatrix} has a \texttt{phased} flag. The
+loaders do not infer phase from the input (e.g., a \texttt{|} separator in a
+\vcf does not show that the genotypes were phased reliably), so the user
+declares it, and each phase-dependent statistic---for example iHS,
+nSL, XP-EHH, Garud's $H$, haplotype diversity, or haplotype-based
+LD---warns when it receives data that are not declared
+phased\revpoint{3}{1}. Second, for polarization, \pggpu reads allele code 0 as the
+ancestral allele. The \vcf and \zarr loaders can recode each site by an
+ancestral-allele annotation such as the \texttt{AA} INFO field,
+dropping and counting the sites with no known ancestral allele. 
+Each statistic that reads the derived state warns when the data
+are not marked as polarized\revpoint{3}{2}. Third, at a site with more
+than two alleles every allele is counted on its own, as in \tskit, so
+a site with $k$ alleles contributes $k-1$ mutations; the few statistics
+that are defined only for two alleles drop such sites and report how
+many\revpoint{3}{3}. The \pggpu documentation lists the statistics
+affected by each property.
+
+Full details---the array layouts, 
 the fused-kernel families, how missing data and accessibility masks 
 are handled, the chunking rule, and the downstream interfaces---are 
 described in the Supplementary Material (Extended Design and 
