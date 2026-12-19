@@ -72,7 +72,29 @@ Best regards.
 \phantomsection\label{sec:additional}
 
 \noindent
-TODO
+\textbf{All analyses repeated with \pggpu 0.2.0.}
+Since the submission we released \pggpu 0.2.0
+(\url{https://doi.org/10.5281/zenodo.25399868}), which, among other
+changes, records whether data are phased and polarized, counts each
+allele at a multiallelic site on its own, and adds a diploid dosage PCA.
+We repeated every analysis in the manuscript with this release, and
+every number and figure in the revised manuscript comes from that run.
+The accuracy comparisons give both libraries the same sites, samples,
+windows, and denominators. The timing comparisons ran on one compute node
+that ran no other job, with \pggpu on its GPU and the CPU tools on its
+CPUs \llname{hardware}. The scripts, their outputs, and a record of the
+software and hardware of each run are in the analysis repository
+(\url{https://github.com/andrewkern/pg_gpu-paper-analysis}).
+
+\noindent
+\textbf{Lower speedups.}
+The median speedup over \scikitallel on Ag1000G 3R is now $34\times$, not
+$139\times$. The submitted CPU times were measured on a shared workstation
+while other jobs ran on it, which made them too long; see our reply to
+point 1.2.
+
+TODO: \moments-LD and overview speedups after their remeasurement on the
+same node; any further changes.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \reviewersection{1}
@@ -100,7 +122,25 @@ the scaling \revreffull{2}{5}.}
 Also, speedup numbers should be presented together with the reference, otherwise they cannot be interpreted by the reader (I am referring to the abstract again).
 \end{point}
 
-\reply{TODO}
+\reply{We agree. The abstract now gives the reference of each speedup: \pggpu on
+one NVIDIA A100 GPU against \scikitallel on the CPUs of the same computer
+\revref. Results now states the hardware of every timing comparison
+\llname{hardware}: one compute node that ran no other job, with \pggpu
+0.2.0 on one A100 80\,GB PCIe GPU and the CPU tools on the node's two
+24-core AMD EPYC 7413 processors.
+
+In doing this we repeated every timing with \pggpu 0.2.0 on that node.
+Over the 22 statistics with a directly comparable \scikitallel function,
+the median speedup is now $34\times$ (maximum $641\times$), not the
+$139\times$ (maximum $1{,}096\times$) of the submission. The submitted
+\scikitallel times were measured on a shared workstation with a
+different CPU, while other jobs ran on it; there \scikitallel ran 2 to 8
+times slower than on the idle node, which made the speedups too large.
+The revised manuscript reports only timings from the node that ran no
+other job (see also Additional changes).
+
+TODO: the \moments-LD speedups and the overview figure (Supplementary
+Figure~\ref{fig:overview}) are being remeasured on the same node.}
 
 % Reviewer 1 point #3
 \begin{point}{} % GPU SNP-comparison framework and quickLD
@@ -153,7 +193,25 @@ In this paper, Pope and colleagues present pg\_gpu, a python software package fo
 Could the authors comment on the error in $\theta_W$ and Tajima's D (c.f., Table S1)?  It seems like every other statistics have really exceptionally low relative errors, but these seem a bit surprisingly high to me. Is this a pure floating point thing?  If so, why are the errors so much larger than for other statistics, like Fst (which presumably is based on pi as well...).  Likewise with the lower accuracy for PCA.  Is this a difference in algorithm?  Something about floating points?  The errors are obviously pretty small and probably wouldn't matter in practice, but they're large enough to make me a bit worried that it's more than just floating point stuff.
 \end{point}
 
-\reply{TODO}
+\reply{Thank you for asking about this. The reviewer is right that the
+$\theta_W$ and Tajima's $D$ differences are not floating-point error. They
+come from missing data: the 3L region has missing genotypes, and \pggpu
+evaluates the harmonic sums of $\theta_W$ and Tajima's $D$ with each
+site's own number of called haplotypes, while \scikitallel does not. The
+two are different definitions of the estimator when calls are missing,
+and both are the same estimator on complete data. To show this, Table~S1
+now also compares both statistics on the 94{,}321 sites where every
+haplotype has a call: they agree to a relative error of $1.4\times 10^{-16}$
+and $1.5\times 10^{-15}$. We explain this in Results \revref and in the
+Supplementary Material.
+
+The lower PCA agreement had a different cause, an algorithm difference
+in our comparison. The submitted comparison computed PCA on haplotypes
+and averaged the coordinates of each individual's two haplotypes, while
+\plinktwo computes PCA on standardized diploid dosages. \pggpu 0.2.0 has a
+diploid dosage PCA (\texttt{pca\_dosage}) with the same standardization,
+and with it the scores agree with \plinktwo to $1-|r| < 2\times 10^{-12}$
+on each of PCs 1--5 (Supplementary Figure~\ref{fig:plink_pca}).}
 
 % Reviewer 2 point #2
 \begin{point}{} % summary of the Achaz framework
@@ -318,7 +376,18 @@ describe this in Design and Implementation \revref.}
 The claims made about matching to ``machine precision'' or ``withing floating-point error'' don't seem to be supported by Table S1; it appears they are in some cases only agreeing to 4 or 5 significant figures. This is fine; in my experience, it's often not possible to get machine precision agreement as the floating point implementation on Nvidia GPUs is substantially different from that of CPUs. But the discussion should be made to match the results shown.
 \end{point}
 
-\reply{TODO}
+\reply{We agree, and we changed the text to match the results. In the abstract
+\revref and in Results \revreffull{2}{1}, ``machine precision'' and
+``within floating-point error'' are replaced by the measured agreement.
+Most statistics agree with \scikitallel to a relative error of $10^{-16}$
+to $10^{-15}$, Hudson $F_{ST}$ agrees with \plinktwo to
+$1.7\times 10^{-8}$, and the PCA scores agree to $1-|r| < 2\times 10^{-12}$.
+The two statistics that agreed to only 4 or 5 significant figures,
+$\theta_W$ and Tajima's $D$, differ because the libraries define them
+differently under missing data, and they agree to $10^{-15}$ on complete
+sites (see our reply to point 2.1). The lower PCA agreement in the
+submission came from comparing haplotype PCA with \plinktwo's diploid
+PCA; with a diploid PCA on both sides, it is $2\times 10^{-12}$.}
 
 % Reviewer 3 point #5
 \begin{point}{} % tskit-native statistics vs genotype matrix + pg_gpu
@@ -358,7 +427,11 @@ and the Introduction now says what $n$ is \revreffull{2}{5} (see also points
 Figure 2: caption says wall time is 168s, but the lower-right panel says 115.4s. Please reconcile.
 \end{point}
 
-\reply{TODO}
+\reply{Thank you for spotting this. The caption and the panel came from
+different runs. We drew Figure~\ref{fig:scan} again from one run of
+\pggpu 0.2.0 on the node described in Results \llname{hardware}, and the
+caption and the text now give that run's numbers: 20.6\,s of GPU compute,
+and 72.1\,s in total with input and output \revref.}
 
 % Reviewer 3 point #9
 \begin{point}{} % Figure S6 caption covers one panel
