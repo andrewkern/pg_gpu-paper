@@ -72,7 +72,39 @@ Best regards.
 \phantomsection\label{sec:additional}
 
 \noindent
-TODO
+\textbf{All analyses repeated with \pggpu 0.2.1.}
+Since the submission we released \pggpu 0.2.0, which, among other
+changes, records whether data are phased and polarized, counts each
+allele at a multiallelic site on its own, and adds a diploid dosage PCA,
+and then 0.2.1.
+We repeated every analysis in the manuscript with \pggpu 0.2.1, and
+every number and figure in the revised manuscript comes from that run.
+
+TODO: the Zenodo DOI of 0.2.1, once it is released.
+The accuracy comparisons give both libraries the same sites, samples,
+windows, and denominators. The timing comparisons ran on one compute node
+that ran no other job, with \pggpu on its GPU and the CPU tools on its
+CPUs \llname{hardware}. The scripts, their outputs, and a record of the
+software and hardware of each run are in the analysis repository
+(\url{https://github.com/andrewkern/pg_gpu-paper-analysis}).
+
+\noindent
+\textbf{Lower speedups.}
+The median speedup over \scikitallel on Ag1000G 3R is now $35\times$, not
+$139\times$, and the \moments-LD replacement is about $1{,}000\times$
+faster than \moments, not $1{,}750\times$. The submitted CPU times were measured
+on a shared workstation while other jobs ran on it, which made them too
+long; see our reply to point 1.2. Two comparisons also changed in how
+they are measured. The 2-, 3-, and 4-population \moments-LD comparison
+(Supplementary Figure~\ref{fig:moments_ld_breakdown}) timed \pggpu on a
+matrix loaded before the clock started but \moments from reading the
+\vcf; both now include reading the \vcf. And the Ag1000G workflow of
+Figure~\ref{fig:scan} was said to take ``roughly 75 minutes'' in
+\scikitallel, a number with no measurement behind it; measured on the
+same hardware as \pggpu, \scikitallel's functions for the statistics it
+covers take 11 minutes of compute \llname{allelworkflow}.
+
+TODO: any further changes.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \reviewersection{1}
@@ -100,7 +132,25 @@ the scaling \revreffull{2}{5}.}
 Also, speedup numbers should be presented together with the reference, otherwise they cannot be interpreted by the reader (I am referring to the abstract again).
 \end{point}
 
-\reply{TODO}
+\reply{We agree. The abstract now gives the reference of each speedup: \pggpu on
+one NVIDIA A100 GPU against \scikitallel on the CPUs of the same computer
+\revref. Results now states the hardware of every timing comparison
+\llname{hardware}: one compute node that ran no other job, with \pggpu
+0.2.1 on one A100 80\,GB PCIe GPU and the CPU tools on the node's two
+24-core AMD EPYC 7413 processors.
+
+In doing this we repeated every timing with \pggpu 0.2.1 on that node.
+Over the 22 statistics with a directly comparable \scikitallel function,
+the median speedup is now $35\times$ (maximum $701\times$), not the
+$139\times$ (maximum $1{,}096\times$) of the submission. The submitted
+\scikitallel times were measured on a shared workstation with a
+different CPU, while other jobs ran on it; there \scikitallel ran 2 to 8
+times slower than on the idle node, which made the speedups too large.
+The revised manuscript reports only timings from the node that ran no
+other job (see also Additional changes). For the same reason, the
+speedup of the \moments-LD replacement is now about $1{,}000\times$ (was
+$1{,}750\times$): on the idle node \moments parses a replicate in
+168\,s, not 256\,s, while \pggpu still takes 0.2\,s.}
 
 % Reviewer 1 point #3
 \begin{point}{} % GPU SNP-comparison framework and quickLD
@@ -135,7 +185,25 @@ Can the authors include explicit comparisons with the native implementations of 
 Can the authors include a time-breakdown for the biobank-scale genome scan? Stating that a run takes 16 minutes on a high-end data center GPU can be rather misleading since typically most of the time is spent on reading data from disk. The issue is further exacerbated by reading non-compressed VCF files.
 \end{point}
 
-\reply{TODO}
+\reply{We agree that the total alone can mislead, and we added the breakdown
+\revref. One clarification first: the scan does not read a \vcf. It reads
+a compressed \vcz (Zarr) store of 7.4\,GB (the same chromosome as an
+uncompressed text \vcf would be about 2.3\,TB), and \pggpu decompresses
+each chunk on the GPU.
+
+We timed the scan with the store on the node's local solid-state disk and
+out of the operating system's page cache, so that every chunk is read from
+the disk. The single pass over the chromosome takes 1{,}321\,s: 711\,s
+waiting for the next chunk to be read and decompressed (the part that
+\pggpu's reading ahead does not hide) and 611\,s computing the statistics.
+Opening the store takes 0.3\,s, the LD decay curve 73\,s and the $r^2$
+heatmap 1\,s, for 1{,}396\,s (23 minutes) in total. The reviewer is
+therefore right that reading the data is a large part of the run: about
+half of the single pass. The time of each chunk is in the analysis
+repository. In the Results and in the caption of Supplementary
+Figure~\ref{fig:biobank_scan}, ``about 16 minutes'' is replaced by these
+numbers; the submitted figure came from an earlier version of \pggpu on a
+different computer.}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \reviewersection{2}
@@ -153,7 +221,25 @@ In this paper, Pope and colleagues present pg\_gpu, a python software package fo
 Could the authors comment on the error in $\theta_W$ and Tajima's D (c.f., Table S1)?  It seems like every other statistics have really exceptionally low relative errors, but these seem a bit surprisingly high to me. Is this a pure floating point thing?  If so, why are the errors so much larger than for other statistics, like Fst (which presumably is based on pi as well...).  Likewise with the lower accuracy for PCA.  Is this a difference in algorithm?  Something about floating points?  The errors are obviously pretty small and probably wouldn't matter in practice, but they're large enough to make me a bit worried that it's more than just floating point stuff.
 \end{point}
 
-\reply{TODO}
+\reply{Thank you for asking about this. The reviewer is right that the
+$\theta_W$ and Tajima's $D$ differences are not floating-point error. They
+come from missing data: the 3L region has missing genotypes, and \pggpu
+evaluates the harmonic sums of $\theta_W$ and Tajima's $D$ with each
+site's own number of called haplotypes, while \scikitallel does not. The
+two are different definitions of the estimator when calls are missing,
+and both are the same estimator on complete data. To show this, Table~S1
+now also compares both statistics on the 94{,}321 sites where every
+haplotype has a call: they agree to a relative error of $1.4\times 10^{-16}$
+and $1.5\times 10^{-15}$. We explain this in Results \revref and in the
+Supplementary Material.
+
+The lower PCA agreement had a different cause, an algorithm difference
+in our comparison. The submitted comparison computed PCA on haplotypes
+and averaged the coordinates of each individual's two haplotypes, while
+\plinktwo computes PCA on standardized diploid dosages. Since version 0.2.0, \pggpu has a
+diploid dosage PCA (\texttt{pca\_dosage}) with the same standardization,
+and with it the scores agree with \plinktwo to $1-|r| < 2\times 10^{-12}$
+on each of PCs 1--5 (Supplementary Figure~\ref{fig:plink_pca}).}
 
 % Reviewer 2 point #2
 \begin{point}{} % summary of the Achaz framework
@@ -218,7 +304,7 @@ In the supplement (p. 28) it's mentioned that the diploid genotype matrix is sto
 \end{point}
 
 \reply{Missing diploid genotypes are supported. In the current release
-(\pggpu 0.2.0), \texttt{GenotypeMatrix} stores alternate-allele counts as
+(since \pggpu 0.2.0), \texttt{GenotypeMatrix} stores alternate-allele counts as
 signed 8-bit integers, with $-1$ for a missing genotype, and its statistics
 handle missing data in the same two modes as \texttt{HaplotypeMatrix}:
 per-site counts of valid samples, or exclusion of sites with any missing
@@ -263,7 +349,7 @@ If I strip the phasing out of data/gamb.X.8-12Mb.n100.derived.vcf.gz (i.e. conve
 
 \reply{Thank you for testing this. The reviewer is right that the submitted
 version (\pggpu 0.1.0) did not guard against it. Our current release, which accompanies this revision
-(\pggpu 0.2.0), does. Every \texttt{HaplotypeMatrix} now records whether its
+(\pggpu 0.2.0 and later), does. Every \texttt{HaplotypeMatrix} now records whether its
 data are phased. The loaders do not infer phase from the input, because a
 \texttt{|} separator alone does not show that the genotypes were phased
 reliably; a \vcf therefore loads as unphased unless the user declares it
@@ -318,14 +404,46 @@ describe this in Design and Implementation \revref.}
 The claims made about matching to ``machine precision'' or ``withing floating-point error'' don't seem to be supported by Table S1; it appears they are in some cases only agreeing to 4 or 5 significant figures. This is fine; in my experience, it's often not possible to get machine precision agreement as the floating point implementation on Nvidia GPUs is substantially different from that of CPUs. But the discussion should be made to match the results shown.
 \end{point}
 
-\reply{TODO}
+\reply{We agree, and we changed the text to match the results. In the abstract
+\revref and in Results \revreffull{2}{1}, ``machine precision'' and
+``within floating-point error'' are replaced by the measured agreement.
+Most statistics agree with \scikitallel to a relative error of $10^{-16}$
+to $10^{-15}$, Hudson $F_{ST}$ agrees with \plinktwo to
+$1.7\times 10^{-8}$, and the PCA scores agree to $1-|r| < 2\times 10^{-12}$.
+The two statistics that agreed to only 4 or 5 significant figures,
+$\theta_W$ and Tajima's $D$, differ because the libraries define them
+differently under missing data, and they agree to $10^{-15}$ on complete
+sites (see our reply to point 2.1). The lower PCA agreement in the
+submission came from comparing haplotype PCA with \plinktwo's diploid
+PCA; with a diploid PCA on both sides, it is $2\times 10^{-12}$.}
 
 % Reviewer 3 point #5
 \begin{point}{} % tskit-native statistics vs genotype matrix + pg_gpu
 tskit is omitted because it does not operate natively on a genotype matrix -- fair enough, but I'm still curious to know if it's faster to a) use tskit-native statistics, which are themselves highly optimized, or b) dump my tree sequence to a genotype matrix and use pg\_gpu. By omitting tskit the paper misses a key comparison that is relevant in some use cases.
 \end{point}
 
-\reply{TODO}
+\reply{Thank you; we added this comparison \revref. On simulated
+two-population tree sequences of 1{,}000, 10{,}000, and 100{,}000
+haplotypes (10\,Mb), we timed \tskit's site statistics on the tree
+sequence against \pggpu on the genotype matrix converted from it
+(Supplementary Table~\ref{tab:tskit}), on the same computer as the other
+timings. The two give the same values to a relative error of
+$2\times 10^{-11}$. The answer depends on the statistic:
+
+For single-site statistics ($\pi$, segregating sites, Tajima's $D$,
+$d_{XY}$, $F_{ST}$, $f_2$, the SFS, and their windowed forms), \tskit's
+cost barely grows with the number of samples, because it works on the
+trees ($\pi$ takes 0.014\,s at 1{,}000 haplotypes and 0.034\,s at
+100{,}000). \pggpu reads the whole genotype matrix, so it is 2.5 to
+$18\times$ faster at 1{,}000 haplotypes but 2.4 to $9\times$ slower at
+100{,}000, and the conversion itself takes 15\,s at that size. For these
+statistics, the tree-sequence route (a) is the better choice at large
+sample sizes.
+
+For pairwise LD, the reverse holds: $r^2$ over 2{,}000 sites is about
+$45\times$ faster in \pggpu at every size (8.9\,s against 0.20\,s at
+100{,}000 haplotypes), so route (b) pays off when LD is part of the
+analysis.}
 
 % Reviewer 3 point #6
 \begin{point}{} % polyploid dosages (not needed for this revision)
@@ -358,7 +476,11 @@ and the Introduction now says what $n$ is \revreffull{2}{5} (see also points
 Figure 2: caption says wall time is 168s, but the lower-right panel says 115.4s. Please reconcile.
 \end{point}
 
-\reply{TODO}
+\reply{Thank you for spotting this. The caption and the panel came from
+different runs. We drew Figure~\ref{fig:scan} again from one run of
+\pggpu 0.2.1 on the node described in Results \llname{hardware}, and the
+caption and the text now give that run's numbers: 19.1\,s of GPU compute,
+and 68.8\,s in total with input and output \revref.}
 
 % Reviewer 3 point #9
 \begin{point}{} % Figure S6 caption covers one panel
@@ -383,4 +505,8 @@ TODO: redraw the figure with less ink.}
 Figure S11: what does ``larger than the GPU'' mean? Larger than its memory capacity? Also this figure is very hard to read on the page, consider revising or breaking it into multiple plots.
 \end{point}
 
-\reply{TODO}
+\reply{Yes, it meant the GPU's memory. The caption of
+Supplementary Figure~\ref{fig:biobank_scan} now says ``larger than the
+GPU's 80\,GB of memory''.
+
+TODO: revise or split the figure so it reads well on the page.}

@@ -88,7 +88,12 @@ diff:
 	cp $(DIFF_TMP_DIR)/$(SRC).tex $(DIFF_TMP_DIR)/base-for-diff.tex
 	@# --type=CFONT marks changes with color + font rather than ulem
 	@# underlining, which breaks around line-breakable citations.
-	latexdiff --flatten --type=CFONT $(DIFF_TMP_DIR)/base-for-diff.tex main-for-diff.tex > review-diff.tex.tmp
+	@# PICTUREENV makes latexdiff treat each tabular and longtable as one
+	@# block: change marks inside a table row break \midrule and the
+	@# like (Misplaced \noalign), so a changed table is shown whole.
+	latexdiff --flatten --type=CFONT \
+	    --config="PICTUREENV=(?:picture|DIFnomarkup|tabular|longtable)[\w\d*@]*" \
+	    $(DIFF_TMP_DIR)/base-for-diff.tex main-for-diff.tex > review-diff.tex.tmp
 	grep -v '^WARNING:' review-diff.tex.tmp > review-diff.tex
 	rm -f main-for-diff.tex review-diff.tex.tmp
 	rm -rf $(DIFF_TMP_DIR)
