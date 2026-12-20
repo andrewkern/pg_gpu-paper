@@ -158,10 +158,10 @@ custom $\theta$ estimators. On the full Ag1000G Phase 3 chromosome 3R
 arm (2{,}940 haplotypes, 10.9 million variants) \pggpu agrees with
 \scikitallel and \plinktwo to a relative error of about $10^{-15}$ for
 most statistics\revpoint{3}{4}, and on one NVIDIA A100 GPU it runs a median
-of $34\times$ (maximum $641\times$) faster than \scikitallel on the CPUs
+of $35\times$ (maximum $701\times$) faster than \scikitallel on the CPUs
 of the same computer\revpoint{1}{2}. For
 the multi-population LD statistics used by \moments for demographic inference,
-\pggpu is a drop-in replacement that is about $900\times$ faster than
+\pggpu is a drop-in replacement that is about $1{,}000\times$ faster than
 the native implementation. Whole chromosome arm scans, \lostruct screens, and calculation 
 of LD statistics complete on a single NVIDIA A100 in
 seconds to a few minutes.
@@ -293,9 +293,9 @@ many related statistics in a single pass over the data --- and implements the
 generalized $\theta$-estimation framework of \citet{achaz2009} to efficiently derive all
 standard diversity and neutrality test statistics from a single site frequency
 spectrum computation. \pggpu also provides a drop-in replacement for the LD-statistics parsing
-module of \moments, about $900\times$ faster than \moments with results
+module of \moments, about $1{,}000\times$ faster than \moments with results
 that agree to a relative error of $10^{-11}$. Across the statistics of a
-genome scan, \pggpu runs a median of $34\times$ and up to $641\times$
+genome scan, \pggpu runs a median of $35\times$ and up to $701\times$
 faster than \scikitallel. \pggpu is
 open source and freely available at
 \url{https://github.com/kr-colab/pg_gpu}.
@@ -433,7 +433,7 @@ The timings that compare \pggpu with \scikitallel and \plinktwo
 Figures~\ref{fig:walltimes}--\ref{fig:scaling} and
 \ref{fig:moments_ld}--\ref{fig:moments_ld_decay}), and those against
 \moments, were measured on two identical compute nodes, each running
-no other job: \pggpu version 0.2.0 on one NVIDIA A100 80\,GB PCIe GPU,
+no other job: \pggpu version 0.2.1 on one NVIDIA A100 80\,GB PCIe GPU,
 and the CPU tools on the same node's two 24-core AMD EPYC 7413
 processors. Each speedup is
 therefore a ratio of two times measured on one computer\llabel{hardware}.
@@ -453,24 +453,40 @@ Figures~\ref{fig:plink_pca} and~\ref{fig:moments_ld_decay}).
 
 Across the 22 Ag1000G 3R statistics with a directly comparable
 \scikitallel implementation (2{,}940 haplotypes, 10.9 million
-variants), the median \pggpu speedup over \scikitallel is $34\times$ and the maximum
-$641\times$ (all-pairwise Rogers--Huff $r$; Figure~\ref{fig:speedups},
+variants), the median \pggpu speedup over \scikitallel is $35\times$ and the maximum
+$701\times$ (all-pairwise Rogers--Huff $r$; Figure~\ref{fig:speedups},
 Supplementary Figure~\ref{fig:walltimes}). Pairwise LD, Weir--Cockerham
 $F_{ST}$, observed heterozygosity, and the inbreeding coefficient gain
-the most ($108$--$641\times$); the allele-count statistics---diversity,
+the most ($123$--$701\times$); the allele-count statistics---diversity,
 divergence, the SFS, and Patterson's $F$-statistics---gain
-$29$--$37\times$; the haplotype-based selection scans iHS, nSL, and
-XP-EHH gain $14$--$29\times$; and Garud's $H$, haplotype diversity, and
-EHH decay gain $1$--$3\times$, where \scikitallel's implementation is
-already fast. On a
+$33$--$40\times$; the haplotype-based selection scans iHS, nSL, and
+XP-EHH gain $14$--$29\times$; and Garud's $H$ and haplotype diversity
+gain $3\times$, where \scikitallel's implementation is already fast.
+EHH decay at a single site is the one statistic where \pggpu is
+slower ($0.8\times$). On a
 50\,kb-windowed slice of the same data, \pggpu and \scikitallel
 estimates of $\pi$, an $R_0$-style heterozygosity ratio, Tajima's $D$,
 and LD decay overlay to within line width while the windowed scan and
-LD-decay computation run $76\times$ and $203\times$ faster
+LD-decay computation run $132\times$ and $167\times$ faster
 (Supplementary Figure~\ref{fig:overview}); a controlled cross-check on simulated
 two-population \msprime data reproduces the same speedup pattern
 against both \scikitallel and \plinktwo
 (Supplementary Figure~\ref{fig:simbench}).
+
+Data that are already a tree sequence can instead use \tskit's own
+statistics, which work on the trees rather than on a genotype matrix.
+We timed both routes on simulated two-population tree sequences of
+1{,}000 to 100{,}000 haplotypes (Supplementary Table~\ref{tab:tskit});
+the two give the same values to a relative error of $2\times 10^{-11}$.
+For single-site statistics, \tskit's cost barely grows with the number
+of samples ($\pi$ takes 0.014\,s at 1{,}000 and 0.034\,s at 100{,}000
+haplotypes), while \pggpu reads the whole genotype matrix. \pggpu is
+faster at 1{,}000 haplotypes and \tskit at 100{,}000, where converting
+the tree sequence also takes 15\,s. For pairwise LD the reverse
+holds: $r^2$ over 2{,}000 sites is about $45\times$ faster in \pggpu at
+every size (8.9\,s against 0.20\,s at 100{,}000 haplotypes). For a
+tree sequence, \tskit is therefore the faster route for single-site
+statistics at large sample sizes, and \pggpu for LD\revpoint{3}{5}.
 
 \begin{figure}[ht]
 \centering
@@ -483,7 +499,9 @@ on the full chromosome arm. Bars show the ratio of wall-clock times:
 \scikitallel on two 24-core AMD EPYC 7413 CPUs over \pggpu on one
 NVIDIA A100 80\,GB PCIe GPU of the same node. Pale blue bars, left of
 the dotted $10\times$ line, mark statistics where \scikitallel's
-existing optimized implementation limits the achievable gain.}
+existing optimized implementation limits the achievable gain; the open
+bar, left of the $1\times$ line, marks the one statistic where \pggpu is
+slower (EHH decay at a single site, $0.8\times$).}
 \label{fig:speedups}
 \end{figure}
 
@@ -491,8 +509,8 @@ A separate bottleneck is the tallying of multi-population two-locus haplotypes i
 used for demographic inference \citep{ragsdale2019}. On a four-population coalescent
 simulation (105 LD statistics, 10 recombination-distance bins, 10
 replicates of 1\,Mb) \pggpu agrees with \moments-LD to a maximum
-relative error of $1.5\times 10^{-11}$ while cutting per-replicate
-parsing time from $168$\,s to $0.2$\,s---a $910 \pm 183\times$
+relative error of $1.7\times 10^{-11}$ while cutting per-replicate
+parsing time from $168$\,s to $0.19$\,s---a $992 \pm 223\times$
 speedup (Supplementary Figure~\ref{fig:moments_ld})---making
 whole-genome LD-based inference tractable on standard hardware; a
 per-population-count breakdown is given in Supplementary
@@ -529,14 +547,14 @@ groups (200 diploids / 400 phased haplotypes each) and running a full population
 scan of chromosome 3R---loading 10.9 million phased variants from
 \zarr, attaching the canonical accessibility mask, transferring to
 GPU, and computing 19 windowed statistics in 100\,kb / 10\,kb
-windows plus per-population and joint SFS---takes 72 seconds total
-wall time, of which 21 seconds is GPU compute
+windows plus per-population and joint SFS---takes 69 seconds total
+wall time, of which 19 seconds is GPU compute
 (Figure~\ref{fig:scan})\revpoint{3}{8}. On the same hardware,
 \scikitallel's functions for the statistics it covers---all but
 $\theta_H$, $\theta_L$, Fay and Wu's $H$, Zeng's $E$, and
-$d_a$---take 566 seconds of compute (682 seconds with loading),
-dominated by nSL (377\,s) and Weir--Cockerham $F_{ST}$ (149\,s), so
-\pggpu computes the larger set about $27\times$ faster\llabel{allelworkflow}
+$d_a$---take 663 seconds of compute (778 seconds with loading),
+dominated by nSL (377\,s) and Weir--Cockerham $F_{ST}$ (245\,s), so
+\pggpu computes the larger set about $35\times$ faster\llabel{allelworkflow}
 while recovering the expected genome-wide
 signatures: $\pi$ heterogeneity, negative Tajima's $D$ consistent
 with non-equilibrium demography and selection, and elevated Hudson $F_{ST}$ between subspecies.
@@ -559,8 +577,8 @@ and $d_{XY}$ between West and East Africa; and Garud's $H_{12}$
 locus that the scan recovers as coordinated drops in $\pi$ and
 $\theta_W$ with elevated $H_{12}$. Right column: West and East
 African unfolded SFS, joint SFS heatmap (West vs.\ East), and per-step
-compute time. Total compute time is 20.6\,s on one A100 GPU; total
-wall time including I/O is 72.1\,s (same run as the
+compute time. Total compute time is 19.1\,s on one A100 GPU; total
+wall time including I/O is 68.8\,s (same run as the
 panel).}
 \label{fig:scan}
 \end{figure}
@@ -603,16 +621,24 @@ pairwise-relatedness functions used on genotype matrices that can fit in memory 
 without change on the chunked input. We demonstrate this on
 chromosome 15 of \texttt{stdpopsim}'s \texttt{OutOfAfrica\_2T12}
 model simulated at 50{,}000 diploid individuals per population
-(200{,}000 haplotypes, 11.6 million variants, $\sim 2.3$ TB on disk as
-an uncompressed text VCF).
+(200{,}000 haplotypes, 11.6 million variants). As an uncompressed text
+\vcf this chromosome would take $\sim 2.3$\,TB; \pggpu reads it from a
+compressed \vcz store of 7.4\,GB and decompresses each chunk on the
+GPU.
 The full scan shown in Supplementary
 Figure~\ref{fig:biobank_scan}---windowed diversity and divergence
 across all 200{,}000 haplotypes at three window sizes, marginal
 SFS per population, a joint SFS projected from the full panel
 to a smaller grid via per-variant hypergeometric sampling,
 plus Garud's $H$ and an LD decay curve on smaller per-population
-subsamples---finishes in about 16 minutes on a single A100 80\,GB. 
-GPU memory use stays around 12\,GB regardless of how long the chromosome is.
+subsamples---takes 23 minutes on a single A100 80\,GB, reading the
+store from the node's local solid-state disk. The single pass over the
+chromosome takes 1{,}311\,s: 702\,s waiting for the next chunk to be
+read and decompressed (the part that reading ahead does not hide) and
+609\,s computing the statistics; the LD decay curve takes 76\,s
+more\revpoint{1}{6}. Reading the data is therefore about half of the
+scan. GPU memory use stays around 12\,GB regardless of how long the
+chromosome is.
 
 \section*{Discussion}
 
@@ -845,8 +871,8 @@ overlay to within line width. Lower panel: LD-decay (mean $r^2$ vs
 pairwise distance) showing identical estimates from \scikitallel
 and the two \pggpu LD estimators (Rogers--Huff and unbiased
 $\sigma_d^2$). Horizontal bars at the bottom: wall-clock times for
-the windowed scan ($76\times$ faster) and LD-decay computation
-($203\times$ faster).}
+the windowed scan ($132\times$ faster) and LD-decay computation
+($167\times$ faster).}
 \label{fig:overview}
 \end{figure}
 
@@ -895,7 +921,7 @@ does not bias it.}
 \moments. Left: raw two-locus LD-statistic sums ($D^2$, $Dz$,
 $\pi_2$, $H$) for a four-population split simulation (10 replicates;
 105 statistics). Right: per-replicate parsing time on
-\moments CPU vs.\ \pggpu GPU ($910 \pm 183\times$ speedup).}
+\moments CPU vs.\ \pggpu GPU ($992 \pm 223\times$ speedup).}
 \label{fig:moments_ld}
 \end{figure}
 
@@ -910,8 +936,8 @@ $\pi_2$, $H$) for a four-population split simulation (10 replicates;
 \caption{Numerical validation of 2-, 3-, and 4-population LD
 statistics on a 500\,kb bp-binned stress test ($\mu=10^{-7}$, no
 recombination map). \pggpu agrees with \moments to a relative error
-of at most $4.4\times 10^{-12}$; the speedups ($71\times$, $168\times$,
-$129\times$; both tools timed from reading the \vcf) are lower than Figure~\ref{fig:moments_ld} because that benchmark
+of at most $4.4\times 10^{-12}$; the speedups ($100\times$, $153\times$,
+$124\times$; both tools timed from reading the \vcf) are lower than Figure~\ref{fig:moments_ld} because that benchmark
 uses the slower r-binned \moments path on $20\times$ more
 sequence.}
 \label{fig:moments_ld_breakdown}
@@ -956,20 +982,66 @@ column, top to bottom: joint SFS projected from the full
 100{,}000-haplotype panel per population to a 200-by-200 display
 grid via per-variant hypergeometric sampling (the full
 100{,}000-by-100{,}000 histogram is both unviewable and larger
-than the GPU, but every variant from every haplotype contributes
+than the GPU's 80\,GB of memory, but every variant from every haplotype contributes
 to the projected version); mean $r^2$ vs.\ distance between
 SNPs on common variants (minor-allele frequency $\geq 0.15$,
 5{,}000-haplotype subsample per population) pooled across 16
 probe regions tiling the chromosome; and the pairwise-$r^2$
 heatmap of the 1\,Mb sub-region (5{,}000-haplotype subsample,
 single population) with a zoom inset on the densest LD block.
-The complete scan finishes in about 16 minutes on a single A100
-80\,GB; GPU memory use stays around 12\,GB regardless of
-chromosome length.}
+The complete scan takes 23 minutes on a single A100 80\,GB, of
+which the single pass over the chromosome is 1{,}311\,s (702\,s
+waiting for data, 609\,s computing); GPU memory use stays around
+12\,GB regardless of chromosome length.}
 \label{fig:biobank_scan}
 \end{figure}
 
 \clearpage
+
+\subsection*{Comparison with \tskit}
+
+Supplementary Table~\ref{tab:tskit} gives the timings behind the
+comparison with \tskit in Results. Each time is the median of three
+calls, after one untimed call for \pggpu.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Wall-clock seconds of \tskit's site statistics on a tree
+sequence and of \pggpu on the genotype matrix converted from it, for
+simulated two-population tree sequences (10\,Mb) of 1{,}000, 10{,}000,
+and 100{,}000 haplotypes. The last row is the conversion
+(\texttt{HaplotypeMatrix.from\_ts} and the transfer to the GPU), paid
+once for any number of statistics. Every value agrees between the two
+tools to a relative error of at most $2\times 10^{-11}$. At 100{,}000 haplotypes,
+\tskit 1.0.3's \texttt{Tajimas\_D} returns 0.0259 in place of 0.0529,
+because it evaluates $9n(n-1)$ in 32-bit unsigned arithmetic, which
+overflows for $n > 21{,}845$; the agreement for that size is with
+\tskit's formula evaluated in double precision. Timed on the node
+described in Results.}
+\label{tab:tskit}
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{2}{c}{1{,}000} & \multicolumn{2}{c}{10{,}000} & \multicolumn{2}{c}{100{,}000} \\
+& \multicolumn{2}{c}{62{,}735 sites} & \multicolumn{2}{c}{84{,}494 sites} & \multicolumn{2}{c}{107{,}129 sites} \\
+\textbf{Statistic} & \tskit & \pggpu & \tskit & \pggpu & \tskit & \pggpu \\
+\midrule
+$\pi$ & 0.014 & 0.004 & 0.023 & 0.008 & 0.034 & 0.155 \\
+Segregating sites & 0.015 & 0.001 & 0.022 & 0.008 & 0.032 & 0.154 \\
+Tajima's $D$ & 0.028 & 0.002 & 0.043 & 0.008 & 0.065 & 0.154 \\
+$d_{XY}$ & 0.015 & 0.004 & 0.023 & 0.015 & 0.035 & 0.305 \\
+$F_{ST}$ (\tskit form) & 0.031 & 0.002 & 0.046 & 0.013 & 0.071 & 0.305 \\
+$f_2$ & 0.015 & 0.006 & 0.023 & 0.014 & 0.036 & 0.306 \\
+SFS & 0.014 & 0.001 & 0.022 & 0.007 & 0.035 & 0.155 \\
+Joint SFS & 0.016 & 0.002 & 0.043 & 0.066 & 1.555 & 4.383 \\
+Windowed $\pi$ (100\,kb) & 0.015 & 0.002 & 0.022 & 0.008 & 0.033 & 0.156 \\
+$r^2$, 2{,}000 sites & 0.182 & 0.004 & 0.967 & 0.022 & 8.916 & 0.195 \\
+Windowed $d_{XY}$ (100\,kb) & 0.015 & 0.002 & 0.023 & 0.014 & 0.039 & 0.308 \\
+\midrule
+\texttt{from\_ts} + transfer & --- & 0.165 & --- & 1.169 & --- & 15.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection*{Demographic inference with \pggpu LD statistics}
 
@@ -1114,7 +1186,7 @@ additionally offers a sampled-pairs estimator that trades the full
 $O(n_{\mathrm{var}}^2)$ sum for a sub-quadratic profile
 (Figure~\ref{fig:scaling}). The same count-based path underlies the
 \moments-LD drop-in replacement (below), where the largest single
-speedup ($\sim$900$\times$) is realized.
+speedup ($\sim$1{,}000$\times$) is realized.
 
 \subsubsection*{Interfacing with downstream tools}
 
