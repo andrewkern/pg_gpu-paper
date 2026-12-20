@@ -496,17 +496,26 @@ mean Tajima's $D$ (right).}
 Figure S7: the ink:information ratio of this figure seems very high. Also, the caption begins ``pg\_gpu The accuracy...''
 \end{point}
 
-\reply{We removed the stray text at the start of the caption of Supplementary Figure~\ref{fig:moments_ld}.
-
-TODO: redraw the figure with less ink.}
+\reply{We removed the stray text at the start of the caption of
+Supplementary Figure~\ref{fig:moments_ld}, and we redrew the figure
+with less ink. The left panel was an identity scatter on which most of
+the values collapsed into one point; it now shows the relative
+difference between the two parsers of every value, one strip per
+statistic type, on a log axis, so the size of the differences can be
+read (at most $1.7\times 10^{-11}$). The right panel was two bars, one
+of which had no visible height; it now shows each replicate's two
+parsing times, joined by a line, on a log axis.}
 
 % Reviewer 3 point #11
 \begin{point}{} % Figure S11: "larger than the GPU"; readability
 Figure S11: what does ``larger than the GPU'' mean? Larger than its memory capacity? Also this figure is very hard to read on the page, consider revising or breaking it into multiple plots.
 \end{point}
 
-\reply{Yes, it meant the GPU's memory. The caption of
-Supplementary Figure~\ref{fig:biobank_scan} now says ``larger than the
-GPU's 80\,GB of memory''.
-
-TODO: revise or split the figure so it reads well on the page.}
+\reply{Yes, it meant the GPU's memory; the caption now says ``larger
+than the GPU's 80\,GB of memory''. We also split the figure in two, each
+drawn at the width at which it prints, so its text can be read on the
+page. Supplementary Figure~\ref{fig:biobank_scan} holds the seven
+windowed statistics along the chromosome, at the full page width, and
+Supplementary Figure~\ref{fig:biobank_ld} the joint SFS, the LD decay
+curve, the pairwise-$r^2$ heatmap, and the densest LD block of the
+heatmap as a panel of its own in place of the inset.}
