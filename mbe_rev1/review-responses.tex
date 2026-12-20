@@ -76,8 +76,7 @@ Best regards.
 Since the submission we released \pggpu 0.2.0, which, among other
 changes, records whether data are phased and polarized, counts each
 allele at a multiallelic site on its own, and adds a diploid dosage PCA,
-and 0.2.1, which stores every genotype matrix as 8-bit integers (a
-matrix converted from a tree sequence took four times the memory).
+and then 0.2.1.
 We repeated every analysis in the manuscript with \pggpu 0.2.1, and
 every number and figure in the revised manuscript comes from that run.
 
@@ -194,11 +193,11 @@ each chunk on the GPU.
 
 We timed the scan with the store on the node's local solid-state disk and
 out of the operating system's page cache, so that every chunk is read from
-the disk. The single pass over the chromosome takes 1{,}311\,s: 702\,s
+the disk. The single pass over the chromosome takes 1{,}321\,s: 711\,s
 waiting for the next chunk to be read and decompressed (the part that
-\pggpu's reading ahead does not hide) and 609\,s computing the statistics.
-Opening the store takes 0.3\,s, the LD decay curve 76\,s and the $r^2$
-heatmap 1\,s, for 1{,}389\,s (23 minutes) in total. The reviewer is
+\pggpu's reading ahead does not hide) and 611\,s computing the statistics.
+Opening the store takes 0.3\,s, the LD decay curve 73\,s and the $r^2$
+heatmap 1\,s, for 1{,}396\,s (23 minutes) in total. The reviewer is
 therefore right that reading the data is a large part of the run: about
 half of the single pass. The time of each chunk is in the analysis
 repository. In the Results and in the caption of Supplementary
@@ -444,16 +443,7 @@ sample sizes.
 For pairwise LD, the reverse holds: $r^2$ over 2{,}000 sites is about
 $45\times$ faster in \pggpu at every size (8.9\,s against 0.20\,s at
 100{,}000 haplotypes), so route (b) pays off when LD is part of the
-analysis.
-
-While making this comparison we found that \tskit 1.0.3's
-\texttt{Tajimas\_D} is wrong for sample sets larger than 21{,}845: it
-evaluates $9n(n-1)$ in 32-bit unsigned arithmetic, which overflows, and
-returns 0.0259 in place of 0.0529 at 100{,}000 haplotypes. The table
-compares \pggpu with \tskit's formula evaluated in double precision for
-that size. We also found that \pggpu's conversion from a tree sequence
-kept the genotype matrix as 32-bit integers, four times the memory of
-any other input; \pggpu 0.2.1 stores it as 8-bit integers.}
+analysis.}
 
 % Reviewer 3 point #6
 \begin{point}{} % polyploid dosages (not needed for this revision)

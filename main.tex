@@ -465,7 +465,7 @@ gain $3\times$, where \scikitallel's implementation is already fast.
 EHH decay at a single site is the one statistic where \pggpu is
 slower ($0.8\times$). On a
 50\,kb-windowed slice of the same data, \pggpu and \scikitallel
-estimates of $\pi$, an $R_0$-style heterozygosity ratio, Tajima's $D$,
+estimates of $\pi$, Watterson's $\theta_W$, Tajima's $D$,
 and LD decay overlay to within line width while the windowed scan and
 LD-decay computation run $132\times$ and $167\times$ faster
 (Supplementary Figure~\ref{fig:overview}); a controlled cross-check on simulated
@@ -518,18 +518,20 @@ Figure~\ref{fig:moments_ld_breakdown}.
 
 Runtime scaling was characterized along two axes with \msprime
 simulations \citep{baumdicker2022}: sample size (100 to 100{,}000
-haplotypes at a fixed 100{,}000 variants) and variant count ($\sim
-10^3$ to $\sim 10^6$ segregating sites at a fixed 200 haplotypes, with
-realistic LD; Supplementary Figure~\ref{fig:scaling}). Per-site
-statistics scale linearly on both axes and finish in well under a
-second across the tested range. Garud's $H$, a haplotype-pattern
-statistic computed via per-window haplotype hashing, also scales
-linearly in sample size but with a larger per-sample constant. The
-two-locus statistic $Z_{nS}$ (a sampled-pairs estimator) shows a
-sub-quadratic profile in sample size that plateaus once the
-sampled-pair budget saturates. At the largest
-configuration tested (100{,}000 haplotypes $\times$ 100{,}000 variants)
-every single-pass statistic completes in under ten seconds on one A100.
+haplotypes at a fixed 100{,}000 variants) and variant count (201 to
+236{,}564 segregating sites at a fixed 200 haplotypes, with
+realistic LD; Supplementary Figure~\ref{fig:scaling}). Along the
+variant axis the time of every statistic stays at a few milliseconds,
+the cost of launching the GPU kernels, except for the two-locus
+statistic $Z_{nS}$ (a sampled-pairs estimator), which rises to about
+0.06\,s by 5{,}000 sites and then levels off once its budget of
+sampled pairs is used. Along the sample axis the per-site statistics
+and Garud's $H$ stay at a few milliseconds up to about 2{,}000
+haplotypes and then grow about linearly with the sample size, while
+$Z_{nS}$ grows more slowly than the sample size (0.07\,s at 100 and
+1.1\,s at 100{,}000 haplotypes). At the largest configuration tested
+(100{,}000 haplotypes $\times$ 100{,}000 variants), $Z_{nS}$ takes
+1.1\,s and every other statistic 0.2\,s or less on one A100.
 
 \subsection*{Benchmarks and Applications}
 
@@ -543,10 +545,10 @@ Supplementary Material (Supplementary Figure~\ref{fig:moments_inference}).
 
 \paragraph{Benchmarking a whole-arm Ag1000G genome scan.}
 Partitioning the 1{,}470 Ag1000G samples into West and East African
-groups (200 diploids / 400 phased haplotypes each) and running a full population-genetic
+groups (100 diploids / 200 phased haplotypes each) and running a full population-genetic
 scan of chromosome 3R---loading 10.9 million phased variants from
 \zarr, attaching the canonical accessibility mask, transferring to
-GPU, and computing 19 windowed statistics in 100\,kb / 10\,kb
+GPU, and computing 20 windowed statistics in 100\,kb / 10\,kb
 windows plus per-population and joint SFS---takes 69 seconds total
 wall time, of which 19 seconds is GPU compute
 (Figure~\ref{fig:scan})\revpoint{3}{8}. On the same hardware,
@@ -558,10 +560,12 @@ dominated by nSL (377\,s) and Weir--Cockerham $F_{ST}$ (245\,s), so
 while recovering the expected genome-wide
 signatures: $\pi$ heterogeneity, negative Tajima's $D$ consistent
 with non-equilibrium demography and selection, and elevated Hudson $F_{ST}$ between subspecies.
-Every per-window panel comes from a single call to \pggpu's \texttt{windowed\_analysis}
-function, which calculates multiple statistics (e.g., all the per-window
-statistics in Figure~\ref{fig:scan})\revpoint{2}{6}
-from the loaded haplotype matrix in a single forward pass.
+The 20 windowed statistics come from five calls to \pggpu's
+\texttt{windowed\_analysis} function (diversity, neutrality tests,
+divergence, Garud's $H$, and nSL), each of which computes all the
+statistics asked of it in a single forward pass over the loaded
+haplotype matrix\revpoint{2}{6}. Of the 19\,s, the windowed nSL takes
+14.5\,s.
 
 \begin{figure}[ht]
 \centering
@@ -574,12 +578,15 @@ Fay \& Wu's $H^*$, and Zeng's $E$ (all West Africa); Hudson $F_{ST}$
 and $d_{XY}$ between West and East Africa; and Garud's $H_{12}$
 (West Africa). The red band on every left-column panel marks the
 \textit{Gste} locus (3R:28.48--28.60\,Mb), a well-characterised insecticide-resistance
-locus that the scan recovers as coordinated drops in $\pi$ and
-$\theta_W$ with elevated $H_{12}$. Right column: West and East
-African unfolded SFS, joint SFS heatmap (West vs.\ East), and per-step
-compute time. Total compute time is 19.1\,s on one A100 GPU; total
-wall time including I/O is 68.8\,s (same run as the
-panel).}
+locus that the scan recovers as a drop in $\theta_W$, a rise in
+Tajima's $D$, and elevated $F_{ST}$ and $H_{12}$. Thin lines are the
+window values; thick lines are a centred moving mean over five
+windows. Right column: West and East African unfolded SFS (the first
+40 derived-allele counts), joint SFS heatmap (West vs.\ East; the
+first 40 counts of each), and per-step compute time. Total compute
+time is 19.1\,s on one A100 GPU; total wall time including I/O is
+68.8\,s (same run as the panel). The $H_{12}$ track and the East
+African SFS are computed for the figure after the timed steps.}
 \label{fig:scan}
 \end{figure}
 
@@ -589,16 +596,19 @@ per-window local PCA, MDS using Frobenius distance between window covariances,
 and corner detection---identifies genomic intervals whose structure deviates
 from the genome-wide pattern. As a sanity check with a controlled signal we
 applied it to a coalescent simulation \citep{baumdicker2022} containing a
-single hard sweep (Supplementary Figure~\ref{fig:lostruct}): the embedding cleanly separates
-neutral, linked, and sweep windows and the leading MDS axis tracks the
-localized peak of Garud's $H_{12}$ at the sweep focal site.
+single partial sweep, in which the selected allele rises to a
+frequency of 0.5 (Supplementary Figure~\ref{fig:lostruct}): windows
+near the selected site take extreme values on the leading MDS axis,
+which tracks the localized peak of Garud's $H_{12}$ at the sweep
+focal site.
 Applied to the West African subset of Ag1000G 3R (100 diploids / 200 phased
 haplotypes, 10.9M variants, $\sim$10{,}900 non-overlapping $1{,}000$-SNP
 windows; Figure~\ref{fig:lostruct_ag1000g}), three distinct corner clusters are
-recovered, and the corner-1 region near $\sim$28\,Mb overlaps with a localized
-peak in the companion Garud's $H_{12}$ track (the \textit{Cyp6}/\textit{Gste}
-insecticide-resistance locus on 3R), a known sweep target in West African
-\emph{An.\ gambiae}.
+recovered. Corners 1 and 2 lie near 28.1 and 28.5\,Mb; corner 2
+overlaps with a localized peak in the companion Garud's $H_{12}$
+track at the \textit{Gste} insecticide-resistance locus
+(3R:28.48--28.60\,Mb), a known sweep target in West African
+\emph{An.\ gambiae}. Corner 3 lies near 31.6\,Mb.
 
 \begin{figure}[ht]
 \centering
@@ -627,15 +637,15 @@ compressed \vcz store of 7.4\,GB and decompresses each chunk on the
 GPU.
 The full scan shown in Supplementary
 Figure~\ref{fig:biobank_scan}---windowed diversity and divergence
-across all 200{,}000 haplotypes at three window sizes, marginal
-SFS per population, a joint SFS projected from the full panel
+across all 200{,}000 haplotypes at three window sizes (the figure
+shows the 100\,kb windows), marginal SFS per population, a joint SFS projected from the full panel
 to a smaller grid via per-variant hypergeometric sampling,
 plus Garud's $H$ and an LD decay curve on smaller per-population
 subsamples---takes 23 minutes on a single A100 80\,GB, reading the
 store from the node's local solid-state disk. The single pass over the
-chromosome takes 1{,}311\,s: 702\,s waiting for the next chunk to be
+chromosome takes 1{,}321\,s: 711\,s waiting for the next chunk to be
 read and decompressed (the part that reading ahead does not hide) and
-609\,s computing the statistics; the LD decay curve takes 76\,s
+611\,s computing the statistics; the LD decay curve takes 73\,s
 more\revpoint{1}{6}. Reading the data is therefore about half of the
 scan. GPU memory use stays around 12\,GB regardless of how long the
 chromosome is.
@@ -843,7 +853,7 @@ Admixture & Patterson's $F_2$ (mean) & $2.278 \times 10^{-4}$ & $2.278 \times 10
 \centering
 \includegraphics[width=0.85\textwidth]{benchmark_walltimes.pdf}
 \caption{Absolute wall-clock time on Ag1000G chromosome 3R for the
-23 statistics with both \pggpu and \scikitallel implementations.
+22 statistics with both \pggpu and \scikitallel implementations.
 Companion to Figure~\ref{fig:speedups}.}
 \label{fig:walltimes}
 \end{figure}
@@ -864,13 +874,13 @@ Figure~\ref{fig:speedups}.}
 \centering
 \includegraphics[width=0.95\textwidth]{scikit_allel_comparison.pdf}
 \caption{Equivalence and speedup of \pggpu vs.\ \scikitallel on a
-single chromosome of phased Ag1000G data. Top three panels:
-nucleotide diversity ($\pi$), $R_0$, and Tajima's $D$ in 50\,kb
-windows along the chromosome, computed by both tools---curves
-overlay to within line width. Lower panel: LD-decay (mean $r^2$ vs
-pairwise distance) showing identical estimates from \scikitallel
-and the two \pggpu LD estimators (Rogers--Huff and unbiased
-$\sigma_d^2$). Horizontal bars at the bottom: wall-clock times for
+single chromosome (X) of phased Ag1000G data. Top three panels:
+nucleotide diversity ($\pi$), Watterson's $\theta_W$, and Tajima's
+$D$ in 50\,kb windows along the chromosome, computed by both
+tools---curves overlay to within line width. Lower panel: LD decay
+(median Rogers--Huff $r^2$ per distance bin), identical from
+\scikitallel and \pggpu; \pggpu's unbiased $\sigma_D^2$, a different
+statistic with no \scikitallel counterpart, is shown for contrast. Horizontal bars at the bottom: wall-clock times for
 the windowed scan ($132\times$ faster) and LD-decay computation
 ($167\times$ faster).}
 \label{fig:overview}
@@ -920,7 +930,7 @@ does not bias it.}
 \caption{Accuracy and speed of parsing LD statistics with \pggpu, against
 \moments. Left: raw two-locus LD-statistic sums ($D^2$, $Dz$,
 $\pi_2$, $H$) for a four-population split simulation (10 replicates;
-105 statistics). Right: per-replicate parsing time on
+105 LD statistics and 10 $H$ statistics). Right: per-replicate parsing time on
 \moments CPU vs.\ \pggpu GPU ($992 \pm 223\times$ speedup).}
 \label{fig:moments_ld}
 \end{figure}
@@ -947,10 +957,14 @@ sequence.}
 \centering
 \includegraphics[width=0.85\textwidth]{moments_ld_decay_comparison.pdf}
 \caption{Two-population LD decay curves estimated by \pggpu (this work)
-and \moments on identical replicate simulations. The two
-parsers produce numerically identical outputs across all 9 LD
-statistics shown, confirming \pggpu can serve as a transparent
-drop-in replacement for the native \texttt{moments.LD} parsing module.}
+and \moments on identical replicate simulations (20 replicates). The
+statistics from the two parsers agree to a relative error of
+$8\times 10^{-12}$. The model fitted to each parser's statistics, from
+the same perturbed start and the same bootstrap resampling, gives the
+same parameters, so the two inferred curves lie on top of each other
+in all 9 LD statistics shown, confirming \pggpu can serve as a
+transparent drop-in replacement for the native \texttt{moments.LD}
+parsing module.}
 \label{fig:moments_ld_decay}
 \end{figure}
 
@@ -958,8 +972,10 @@ drop-in replacement for the native \texttt{moments.LD} parsing module.}
 \centering
 \includegraphics[width=0.95\textwidth]{local_pca.png}
 \caption{Local PCA (\lostruct) on a coalescent simulation containing a
-hard sweep at 5\,Mb. Left: MDS embedding of windowed PCA distances,
-colored by k-means regime (neutral, linked, sweep). Right: MDS axis
+partial sweep at 5\,Mb (the selected allele rises to a frequency of
+0.5). Left: MDS embedding of windowed PCA distances, colored by
+regime (neutral, linked, sweep), where the regimes are three groups
+found by k-means on MDS axis 1 alone. Right: MDS axis
 1 (top) and Garud's $H_{12}$ (bottom) along the chromosome.}
 \label{fig:lostruct}
 \end{figure}
@@ -975,12 +991,14 @@ across all 100{,}000 haplotypes per population: nucleotide
 diversity $\pi$, Watterson's $\theta_W$, Tajima's $D$, and
 normalized Fay \& Wu's $H^*$ in 100\,kb windows; Hudson $F_{ST}$
 and $d_{XY}$ between populations; and Garud's $H_{12}$ in 10\,kb
-windows on a 1{,}000-haplotype subsample per population (the
-Garud kernel caps near 1{,}024 haplotypes). The red band marks
+windows on a 1{,}000-haplotype subsample per population. Thin lines
+are the window values; thick lines are a centred moving mean over
+five windows. The red band marks
 the 1\,Mb sub-region used for the pairwise-$r^2$ heatmap. Right
 column, top to bottom: joint SFS projected from the full
 100{,}000-haplotype panel per population to a 200-by-200 display
-grid via per-variant hypergeometric sampling (the full
+grid via per-variant hypergeometric sampling, of which the first 40
+counts of each population are shown (the full
 100{,}000-by-100{,}000 histogram is both unviewable and larger
 than the GPU's 80\,GB of memory, but every variant from every haplotype contributes
 to the projected version); mean $r^2$ vs.\ distance between
@@ -990,8 +1008,8 @@ probe regions tiling the chromosome; and the pairwise-$r^2$
 heatmap of the 1\,Mb sub-region (5{,}000-haplotype subsample,
 single population) with a zoom inset on the densest LD block.
 The complete scan takes 23 minutes on a single A100 80\,GB, of
-which the single pass over the chromosome is 1{,}311\,s (702\,s
-waiting for data, 609\,s computing); GPU memory use stays around
+which the single pass over the chromosome is 1{,}321\,s (711\,s
+waiting for data, 611\,s computing); GPU memory use stays around
 12\,GB regardless of chromosome length.}
 \label{fig:biobank_scan}
 \end{figure}
@@ -1013,11 +1031,7 @@ simulated two-population tree sequences (10\,Mb) of 1{,}000, 10{,}000,
 and 100{,}000 haplotypes. The last row is the conversion
 (\texttt{HaplotypeMatrix.from\_ts} and the transfer to the GPU), paid
 once for any number of statistics. Every value agrees between the two
-tools to a relative error of at most $2\times 10^{-11}$. At 100{,}000 haplotypes,
-\tskit 1.0.3's \texttt{Tajimas\_D} returns 0.0259 in place of 0.0529,
-because it evaluates $9n(n-1)$ in 32-bit unsigned arithmetic, which
-overflows for $n > 21{,}845$; the agreement for that size is with
-\tskit's formula evaluated in double precision. Timed on the node
+tools to a relative error of at most $2\times 10^{-11}$. Timed on the node
 described in Results.}
 \label{tab:tskit}
 \begin{tabular}{lrrrrrr}
@@ -1049,10 +1063,14 @@ Because \pggpu's \texttt{compute\_ld\_statistics} returns LD-statistic
 sums in \moments' canonical schema (Design and Implementation), it can
 replace the native \texttt{moments.LD} parser in an existing inference
 pipeline by changing a single import. We verified this end to end on a
-three-population isolation-with-migration model: fitting the model with
-\pggpu-calculated LD statistics inside the standard \moments workflow
-recovers parameter estimates indistinguishable from those obtained with
-the native parser (Figure~\ref{fig:moments_inference}), while computing
+three-population model with growth and migration (200 simulated 1\,Mb
+replicates): we parsed the replicates with both \pggpu and the native
+\moments parser, and fitted the model in the standard \moments workflow
+to each set of statistics, from the same perturbed start and with the
+same bootstrap resampling. The two sets of statistics agree to a relative
+error of $3\times 10^{-12}$ (relative to the largest value in each
+distance bin), and all nine parameter estimates and their standard
+errors agree to $2\times 10^{-9}$ (Figure~\ref{fig:moments_inference}), while computing
 the input statistics at the speedups reported in
 Figure~\ref{fig:moments_ld}.
 
@@ -1061,12 +1079,16 @@ Figure~\ref{fig:moments_ld}.
 \includegraphics[width=0.45\textwidth,keepaspectratio]{moments_3pop_true_model.png}\\
 \includegraphics[width=0.45\textwidth,keepaspectratio]{moments_3pop_fitted_vs_observed.png}
 \caption{Demographic inference using \pggpu as the
-\texttt{moments.LD} parser. Top: the three-population isolation model
-used for simulation. Bottom: LD decay curves under the inferred model
-(\pggpu-calculated, blue; \moments-parsed, green; truth, dashed
-orange) and empirical bin estimates (black points). Inference using
-the two parsers is indistinguishable; the drop-in replacement
-preserves parameter estimates while yielding the speedups in
+\texttt{moments.LD} parser. Top: the three-population model used for
+simulation: deme0 splits from the ancestor of deme1 and deme2 and grows
+exponentially, and migrants move from deme0 to deme2. Bottom: LD
+statistics against recombination distance under the model fitted to
+the \pggpu-parsed statistics (solid lines), and the bootstrap means of
+those statistics (dashed lines) with their bootstrap uncertainty
+(shaded). The same fit to the statistics from the native \moments
+parser gives all nine parameter estimates and standard errors to
+within $2\times 10^{-9}$ of these (relative), so the drop-in
+replacement preserves the inference while yielding the speedups in
 Figure~\ref{fig:moments_ld}.}
 \label{fig:moments_inference}
 \end{figure}
