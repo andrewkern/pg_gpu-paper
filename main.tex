@@ -636,7 +636,7 @@ model simulated at 50{,}000 diploid individuals per population
 compressed \vcz store of 7.4\,GB and decompresses each chunk on the
 GPU.
 The full scan shown in Supplementary
-Figure~\ref{fig:biobank_scan}---windowed diversity and divergence
+Figures~\ref{fig:biobank_scan} and~\ref{fig:biobank_ld}---windowed diversity and divergence
 across all 200{,}000 haplotypes at three window sizes (the figure
 shows the 100\,kb windows), marginal SFS per population, a joint SFS projected from the full panel
 to a smaller grid via per-variant hypergeometric sampling,
@@ -930,10 +930,15 @@ does not bias it.}
 \centering
 \includegraphics[width=0.85\textwidth]{moments_ld_validation.pdf}
 \caption{Accuracy and speed of parsing LD statistics with \pggpu, against
-\moments. Left: raw two-locus LD-statistic sums ($D^2$, $Dz$,
-$\pi_2$, $H$) for a four-population split simulation (10 replicates;
-105 LD statistics and 10 $H$ statistics). Right: per-replicate parsing time on
-\moments CPU vs.\ \pggpu GPU ($992 \pm 223\times$ speedup).}
+\moments, for a four-population split simulation (10 replicates; 105 LD
+statistics in each of 10 distance bins, and 10 $H$ statistics). Left:
+relative difference between the two parsers of every value, one strip
+per statistic type ($D^2$, $Dz$, $\pi_2$, $H$), on a log axis; the dotted
+line is machine $\epsilon$, and values on which the parsers agree exactly
+are drawn at 0, left of the break in the axis. The largest difference
+is $1.7\times 10^{-11}$. Right: each replicate's parsing time with
+\moments on the CPU and with \pggpu on the GPU, joined by a line
+($992 \pm 223\times$ faster, mean $\pm$ SD over replicates).}
 \label{fig:moments_ld}
 \end{figure}
 
@@ -984,36 +989,43 @@ found by k-means on MDS axis 1 alone. Right: MDS axis
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=\textwidth]{genome_scan_ooa.pdf}
+\includegraphics[width=\textwidth]{genome_scan_ooa_scan.pdf}
 \caption{Biobank-scale genome scan of chromosome 15 from
 \texttt{stdpopsim}'s \texttt{OutOfAfrica\_2T12} model, simulated
 at 50{,}000 diploids per population (200{,}000 haplotypes,
-11.6 million variants). Left column shows the per-window scan
-across all 100{,}000 haplotypes per population: nucleotide
-diversity $\pi$, Watterson's $\theta_W$, Tajima's $D$, and
-normalized Fay \& Wu's $H^*$ in 100\,kb windows; Hudson $F_{ST}$
-and $d_{XY}$ between populations; and Garud's $H_{12}$ in 10\,kb
-windows on a 1{,}000-haplotype subsample per population. Thin lines
-are the window values; thick lines are a centred moving mean over
-five windows. The red band marks
-the 1\,Mb sub-region used for the pairwise-$r^2$ heatmap. Right
-column, top to bottom: joint SFS projected from the full
-100{,}000-haplotype panel per population to a 200-by-200 display
-grid via per-variant hypergeometric sampling, of which the first 40
-counts of each population are shown (the full
-100{,}000-by-100{,}000 histogram is both unviewable and larger
-than the GPU's 80\,GB of memory, but every variant from every haplotype contributes
-to the projected version); mean $r^2$ vs.\ distance between
-SNPs on common variants (minor-allele frequency $\geq 0.15$,
-5{,}000-haplotype subsample per population) pooled across 16
-probe regions tiling the chromosome; and the pairwise-$r^2$
-heatmap of the 1\,Mb sub-region (5{,}000-haplotype subsample,
-single population) with a zoom inset on the densest LD block.
-The complete scan takes 23 minutes on a single A100 80\,GB, of
-which the single pass over the chromosome is 1{,}321\,s (711\,s
+11.6 million variants), across all 100{,}000 haplotypes per
+population: nucleotide diversity $\pi$, Watterson's $\theta_W$,
+Tajima's $D$, and normalized Fay \& Wu's $H^*$ in 100\,kb windows;
+Garud's $H_{12}$ in 10\,kb windows on a 1{,}000-haplotype subsample
+per population; and Hudson $F_{ST}$ and $d_{XY}$ between populations.
+Thin lines are the window values; thick lines are a centred moving
+mean over five windows. The red band marks the 1\,Mb sub-region of the
+pairwise-$r^2$ heatmap in Supplementary Figure~\ref{fig:biobank_ld}.
+The complete scan, with the summaries of Supplementary
+Figure~\ref{fig:biobank_ld}, takes 23 minutes on a single A100 80\,GB,
+of which the single pass over the chromosome is 1{,}321\,s (711\,s
 waiting for data, 611\,s computing); GPU memory use stays around
 12\,GB regardless of chromosome length.}
 \label{fig:biobank_scan}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{genome_scan_ooa_summary.pdf}
+\caption{Allele-frequency and LD summaries of the chromosome 15 scan
+of Supplementary Figure~\ref{fig:biobank_scan}. Top left: joint SFS
+projected from the full 100{,}000-haplotype panel per population to a
+200-by-200 grid via per-variant hypergeometric sampling, of which the
+first 40 counts of each population are shown (the full
+100{,}000-by-100{,}000 histogram is both unviewable and larger than the
+GPU's 80\,GB of memory, but every variant from every haplotype
+contributes to the projected version). Top right: mean $r^2$ vs.\
+distance between SNPs on common variants (minor-allele frequency
+$\geq 0.15$, 5{,}000-haplotype subsample per population) pooled across
+16 probe regions tiling the chromosome. Bottom left: pairwise $r^2$ in
+the 1\,Mb sub-region (5{,}000-haplotype subsample, single population);
+the white box marks the densest LD block, shown at the bottom right.}
+\label{fig:biobank_ld}
 \end{figure}
 
 \clearpage
