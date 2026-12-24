@@ -470,8 +470,11 @@ and LD decay overlay to within line width while the windowed scan and
 LD-decay computation run $132\times$ and $167\times$ faster
 (Supplementary Figure~\ref{fig:overview}); a controlled cross-check on simulated
 two-population \msprime data reproduces the same speedup pattern
-against both \scikitallel and \plinktwo
-(Supplementary Figure~\ref{fig:simbench}).
+against \scikitallel (Supplementary Figure~\ref{fig:simbench}). On
+those data \plinktwo computes two of the statistics: its whole command,
+which includes reading its input files, takes 14\,ms for Hudson $F_{ST}$
+and 2.6\,s for a 10-component PCA, against 2.5\,ms and 22\,ms of
+computation in \pggpu\revpoint{1}{5}.
 
 Data that are already a tree sequence can instead use \tskit's own
 statistics, which work on the trees rather than on a genotype matrix.
@@ -704,7 +707,12 @@ the same code path scale from a single chromosome to a whole genome.
 
 Several limitations are worth stating. \pggpu requires an NVIDIA GPU
 because \cupy targets CUDA; ports to AMD ROCm or Apple Metal would
-require non-trivial kernel rewrites. Haplotype-pattern statistics
+require non-trivial kernel rewrites. It has no CPU execution path:
+every statistic is a CUDA kernel or a \cupy array operation. Without
+an NVIDIA GPU, \scikitallel and \tskit compute many of the same
+statistics on the CPU, and for the statistics they share their values
+agree with those of \pggpu (Supplementary Tables~\ref{tab:accuracy}
+and~\ref{tab:tskit})\revpoint{1}{4}. Haplotype-pattern statistics
 that scale as $O(n_{\text{hap}}^2)$ in sample size remain bound by
 GPU memory at large scales (we tested up to 100{,}000 haplotypes);
 genuine biobank-scale sample-sizes will need additional chunked-pair
@@ -866,7 +874,10 @@ Companion to Figure~\ref{fig:speedups}.}
 \caption{Performance comparison on simulated \msprime data
 (two-population split, $N_e = 10^4$, 10\,Mb sequence,
 500 diploid individuals per population, 45{,}685 biallelic sites) against \scikitallel and
-\plinktwo on shared statistics. The simulated benchmark provides a
+\plinktwo on shared statistics (\plinktwo computes only Hudson $F_{ST}$
+and PCA among these). The times of \pggpu and \scikitallel are of the
+computation on data in memory; a \plinktwo time is of the whole command,
+which also reads its input files. The simulated benchmark provides a
 controlled cross-check of the Ag1000G results in
 Figure~\ref{fig:speedups}.}
 \label{fig:simbench}
