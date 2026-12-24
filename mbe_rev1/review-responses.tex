@@ -200,13 +200,18 @@ site) and gains only $3\times$ for Garud's $H$ and haplotype diversity.
 The whole workflow of Figure~\ref{fig:scan} is about $35\times$ faster
 \llname{allelworkflow}.
 \item \plinktwo, for the two statistics it shares on the simulated data
-\revref. A whole \plinktwo command, which includes reading its input
-files, takes 14\,ms for Hudson $F_{ST}$ and 2.6\,s for a 10-component
-PCA; the computation alone in \pggpu takes 2.5\,ms and 22\,ms. For
-$F_{ST}$ a user therefore gains nothing that matters by leaving
-\plinktwo; for PCA the gain is about $120\times$. The caption of
-Supplementary Figure~\ref{fig:simbench} now says what each time
-includes.
+(Hudson $F_{ST}$ and a 10-component PCA; 1{,}000 diploids, 45{,}685
+sites) \revref. Here we timed both tools from a file to the result, which
+is what a \plinktwo user does. \plinktwo is faster for $F_{ST}$: 0.15\,s
+against 3.7\,s from the same \vcf, and 0.016\,s against 0.27\,s when
+each tool reads its own binary format. It is also faster for the PCA
+from the \vcf (2.1\,s against 5.4\,s). \pggpu is faster only for the
+PCA from its own format (0.30\,s against 1.9\,s). On data of this size,
+reading the file takes most of \pggpu's time, so a user who needs only
+these statistics loses by leaving \plinktwo. The submitted comparison
+(Supplementary Figure~\ref{fig:simbench}) timed \pggpu's computation on
+data already in memory against a whole \plinktwo command; its caption
+now says so.
 \item \moments, whose LD-statistics parser \pggpu replaces: about
 $1{,}000\times$ faster on parsed data, and $100$ to $153\times$ faster
 when both tools start from the \vcf (Supplementary

@@ -471,10 +471,15 @@ LD-decay computation run $132\times$ and $167\times$ faster
 (Supplementary Figure~\ref{fig:overview}); a controlled cross-check on simulated
 two-population \msprime data reproduces the same speedup pattern
 against \scikitallel (Supplementary Figure~\ref{fig:simbench}). On
-those data \plinktwo computes two of the statistics: its whole command,
-which includes reading its input files, takes 14\,ms for Hudson $F_{ST}$
-and 2.6\,s for a 10-component PCA, against 2.5\,ms and 22\,ms of
-computation in \pggpu\revpoint{1}{5}.
+those data \plinktwo computes two of the statistics, Hudson $F_{ST}$ and
+a 10-component PCA. With both tools timed from a file to the result,
+\plinktwo is faster for $F_{ST}$ (0.15\,s against 3.7\,s from the same
+\vcf; 0.016\,s against 0.27\,s from each tool's own binary format) and
+for the PCA from the \vcf (2.1\,s against 5.4\,s), while \pggpu is
+faster for the PCA from its own format (0.30\,s against 1.9\,s). On
+data of this size (1{,}000 diploids, 45{,}685 sites), reading the file
+takes most of \pggpu's time: the GPU pays off where the computation
+itself is large\revpoint{1}{5}.
 
 Data that are already a tree sequence can instead use \tskit's own
 statistics, which work on the trees rather than on a genotype matrix.
@@ -877,7 +882,8 @@ Companion to Figure~\ref{fig:speedups}.}
 \plinktwo on shared statistics (\plinktwo computes only Hudson $F_{ST}$
 and PCA among these). The times of \pggpu and \scikitallel are of the
 computation on data in memory; a \plinktwo time is of the whole command,
-which also reads its input files. The simulated benchmark provides a
+which also reads its input files (Results gives the times of both
+tools from a file to the result). The simulated benchmark provides a
 controlled cross-check of the Ag1000G results in
 Figure~\ref{fig:speedups}.}
 \label{fig:simbench}
