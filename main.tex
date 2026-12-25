@@ -479,7 +479,13 @@ for the PCA from the \vcf (2.1\,s against 5.4\,s), while \pggpu is
 faster for the PCA from its own format (0.30\,s against 1.9\,s). On
 data of this size (1{,}000 diploids, 45{,}685 sites), reading the file
 takes most of \pggpu's time: the GPU pays off where the computation
-itself is large\revpoint{1}{5}.
+itself is large\revpoint{1}{5}. The genetic relationship matrix of
+50{,}000 simulated diploids at 193{,}492 common variants (minor-allele
+frequency $\geq 0.01$) is such a computation. From its file to the
+finished matrix, \pggpu takes 372\,s, streaming a \vcz store through the
+GPU, and \plinktwo takes 1{,}108\,s from its \texttt{.pgen} file on 48
+threads, a factor of 3.0; the two matrices agree to
+$2.6\times 10^{-14}$.
 
 Data that are already a tree sequence can instead use \tskit's own
 statistics, which work on the trees rather than on a genotype matrix.

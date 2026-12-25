@@ -212,6 +212,13 @@ these statistics loses by leaving \plinktwo. The submitted comparison
 (Supplementary Figure~\ref{fig:simbench}) timed \pggpu's computation on
 data already in memory against a whole \plinktwo command; its caption
 now says so.
+
+The gain appears where the computation is large. We added the genetic
+relationship matrix of 50{,}000 simulated diploids at 193{,}492 common
+variants, with each tool timed from its file to the finished matrix:
+\pggpu, streaming a \vcz store through the GPU, takes 372\,s, and
+\plinktwo, from its \texttt{.pgen} file on 48 threads, takes 1{,}108\,s,
+a factor of 3.0. The two matrices agree to $2.6\times 10^{-14}$.
 \item \moments, whose LD-statistics parser \pggpu replaces: about
 $1{,}000\times$ faster on parsed data, and $100$ to $153\times$ faster
 when both tools start from the \vcf (Supplementary
@@ -229,7 +236,8 @@ comparison.
 TODO: say why. Check which of them have a function for the same
 estimator in another tool, and decide whether to time the native tools
 for those that do (for example the \lostruct R package for local PCA,
-GCTA for the GRM, and \plink for IBS), or to say that we did not.}
+and \plink 1.9 for IBS, which \plinktwo does not compute), or to say
+that we did not.}
 
 % Reviewer 1 point #6
 \begin{point}{} % time breakdown of the biobank-scale scan; disk I/O
