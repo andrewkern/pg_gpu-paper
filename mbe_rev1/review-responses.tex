@@ -230,14 +230,15 @@ than \pggpu for single-site statistics, while \pggpu is about $45\times$
 faster for pairwise LD.
 \end{itemize}
 
-The other statistics of Table~\ref{tab:features} have no timed
-comparison.
-
-TODO: say why. Check which of them have a function for the same
-estimator in another tool, and decide whether to time the native tools
-for those that do (for example the \lostruct R package for local PCA,
-and \plink 1.9 for IBS, which \plinktwo does not compute), or to say
-that we did not.}
+We chose \scikitallel as the main reference because it covers more of
+these statistics than any other CPU library
+(Table~\ref{tab:competitors}), and we added \plinktwo, \moments, and
+\tskit where they compute the same estimator. We did not time the other
+tools of Table~\ref{tab:competitors} (\vcftools, \popgenome, \angsd,
+\pixy, and \clam), the \lostruct R package, or the IBS matrix of
+\plink 1.9, which \plinktwo does not compute. The statistics of
+Table~\ref{tab:features} that none of the four reference tools compute
+therefore have no timed comparison.}
 
 % Reviewer 1 point #6
 \begin{point}{} % time breakdown of the biobank-scale scan; disk I/O
