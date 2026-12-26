@@ -470,8 +470,22 @@ and LD decay overlay to within line width while the windowed scan and
 LD-decay computation run $132\times$ and $167\times$ faster
 (Supplementary Figure~\ref{fig:overview}); a controlled cross-check on simulated
 two-population \msprime data reproduces the same speedup pattern
-against both \scikitallel and \plinktwo
-(Supplementary Figure~\ref{fig:simbench}).
+against \scikitallel (Supplementary Figure~\ref{fig:simbench}). On
+those data \plinktwo computes two of the statistics, Hudson $F_{ST}$ and
+a 10-component PCA. With both tools timed from a file to the result,
+\plinktwo is faster for $F_{ST}$ (0.15\,s against 3.7\,s from the same
+\vcf; 0.016\,s against 0.27\,s from each tool's own binary format) and
+for the PCA from the \vcf (2.1\,s against 5.4\,s), while \pggpu is
+faster for the PCA from its own format (0.30\,s against 1.9\,s). On
+data of this size (1{,}000 diploids, 45{,}685 sites), reading the file
+takes most of \pggpu's time: the GPU pays off where the computation
+itself is large\revpoint{1}{5}. The genetic relationship matrix of
+50{,}000 simulated diploids at 193{,}492 common variants (minor-allele
+frequency $\geq 0.01$) is such a computation. From its file to the
+finished matrix, \pggpu takes 372\,s, streaming a \vcz store through the
+GPU, and \plinktwo takes 1{,}108\,s from its \texttt{.pgen} file on 48
+threads, a factor of 3.0; the two matrices agree to
+$2.6\times 10^{-14}$.
 
 Data that are already a tree sequence can instead use \tskit's own
 statistics, which work on the trees rather than on a genotype matrix.
@@ -704,7 +718,12 @@ the same code path scale from a single chromosome to a whole genome.
 
 Several limitations are worth stating. \pggpu requires an NVIDIA GPU
 because \cupy targets CUDA; ports to AMD ROCm or Apple Metal would
-require non-trivial kernel rewrites. Haplotype-pattern statistics
+require non-trivial kernel rewrites. It has no CPU execution path:
+every statistic is a CUDA kernel or a \cupy array operation. Without
+an NVIDIA GPU, \scikitallel and \tskit compute many of the same
+statistics on the CPU, and for the statistics they share their values
+agree with those of \pggpu (Supplementary Tables~\ref{tab:accuracy}
+and~\ref{tab:tskit})\revpoint{1}{4}. Haplotype-pattern statistics
 that scale as $O(n_{\text{hap}}^2)$ in sample size remain bound by
 GPU memory at large scales (we tested up to 100{,}000 haplotypes);
 genuine biobank-scale sample-sizes will need additional chunked-pair
@@ -866,7 +885,11 @@ Companion to Figure~\ref{fig:speedups}.}
 \caption{Performance comparison on simulated \msprime data
 (two-population split, $N_e = 10^4$, 10\,Mb sequence,
 500 diploid individuals per population, 45{,}685 biallelic sites) against \scikitallel and
-\plinktwo on shared statistics. The simulated benchmark provides a
+\plinktwo on shared statistics (\plinktwo computes only Hudson $F_{ST}$
+and PCA among these). The times of \pggpu and \scikitallel are of the
+computation on data in memory; a \plinktwo time is of the whole command,
+which also reads its input files (Results gives the times of both
+tools from a file to the result). The simulated benchmark provides a
 controlled cross-check of the Ag1000G results in
 Figure~\ref{fig:speedups}.}
 \label{fig:simbench}

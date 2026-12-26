@@ -170,14 +170,75 @@ The main value of the proposed work is the GPU acceleration of the statistics an
 The fact that only NVIDIA GPUs are supported is quite a limiting factor. Can the code run on CPUs as well?
 \end{point}
 
-\reply{TODO}
+\reply{No, it cannot. Every statistic in \pggpu is a CUDA kernel or a \cupy array
+operation, and these run only on NVIDIA GPUs. A CPU path would be a
+second implementation of every statistic, and it would repeat what
+mature CPU libraries already do well. We agree that this limits who can
+use the library, and the Discussion now says so directly \revref. It
+also tells a reader without an NVIDIA GPU that \scikitallel and \tskit
+compute many of the same statistics on the CPU, and that for the
+statistics they share, their values agree with those of \pggpu
+(Supplementary Tables~\ref{tab:accuracy} and~\ref{tab:tskit}), so results
+do not depend on which tool is available.}
 
 % Reviewer 1 point #5
 \begin{point}{} % comparisons with native implementations (e.g. PLINK2)
 Can the authors include explicit comparisons with the native implementations of the methods/tools they have integrated in pg\_gpu? As a potential user, I would like to understand what performance gain/loss am I accepting by choosing to use pg\_gpu instead of PLINK2, for example? Table 2 includes many statistics, but comparisons are presented only against a small set of tools.
 \end{point}
 
-\reply{TODO}
+\reply{We agree that a user needs to see both the gains and the losses. The
+revised manuscript compares \pggpu with every tool that has a function for
+the same statistic, each on the same data and the same computer
+\llname{hardware}:
+
+\begin{itemize}
+\item \scikitallel, for the 22 statistics it shares with \pggpu
+(Figure~\ref{fig:speedups}, Supplementary Figure~\ref{fig:walltimes}).
+The median gain is $35\times$, and the range is $0.8\times$ to
+$701\times$: \pggpu is slower for one statistic (EHH decay at a single
+site) and gains only $3\times$ for Garud's $H$ and haplotype diversity.
+The whole workflow of Figure~\ref{fig:scan} is about $35\times$ faster
+\llname{allelworkflow}.
+\item \plinktwo, for the two statistics it shares on the simulated data
+(Hudson $F_{ST}$ and a 10-component PCA; 1{,}000 diploids, 45{,}685
+sites) \revref. Here we timed both tools from a file to the result, which
+is what a \plinktwo user does. \plinktwo is faster for $F_{ST}$: 0.15\,s
+against 3.7\,s from the same \vcf, and 0.016\,s against 0.27\,s when
+each tool reads its own binary format. It is also faster for the PCA
+from the \vcf (2.1\,s against 5.4\,s). \pggpu is faster only for the
+PCA from its own format (0.30\,s against 1.9\,s). On data of this size,
+reading the file takes most of \pggpu's time, so a user who needs only
+these statistics loses by leaving \plinktwo. The submitted comparison
+(Supplementary Figure~\ref{fig:simbench}) timed \pggpu's computation on
+data already in memory against a whole \plinktwo command; its caption
+now says so.
+
+The gain appears where the computation is large. We added the genetic
+relationship matrix of 50{,}000 simulated diploids at 193{,}492 common
+variants, with each tool timed from its file to the finished matrix:
+\pggpu, streaming a \vcz store through the GPU, takes 372\,s, and
+\plinktwo, from its \texttt{.pgen} file on 48 threads, takes 1{,}108\,s,
+a factor of 3.0. The two matrices agree to $2.6\times 10^{-14}$.
+\item \moments, whose LD-statistics parser \pggpu replaces: about
+$1{,}000\times$ faster on parsed data, and $100$ to $153\times$ faster
+when both tools start from the \vcf (Supplementary
+Figures~\ref{fig:moments_ld} and~\ref{fig:moments_ld_breakdown}).
+\item \tskit, new in this revision (Supplementary
+Table~\ref{tab:tskit}; see our reply to Reviewer 3, point 5). Here the
+user can lose: at 100{,}000 haplotypes \tskit is 2.4 to $9\times$ faster
+than \pggpu for single-site statistics, while \pggpu is about $45\times$
+faster for pairwise LD.
+\end{itemize}
+
+We chose \scikitallel as the main reference because it covers more of
+these statistics than any other CPU library
+(Table~\ref{tab:competitors}), and we added \plinktwo, \moments, and
+\tskit where they compute the same estimator. We did not time the other
+tools of Table~\ref{tab:competitors} (\vcftools, \popgenome, \angsd,
+\pixy, and \clam), the \lostruct R package, or the IBS matrix of
+\plink 1.9, which \plinktwo does not compute. The statistics of
+Table~\ref{tab:features} that none of the four reference tools compute
+therefore have no timed comparison.}
 
 % Reviewer 1 point #6
 \begin{point}{} % time breakdown of the biobank-scale scan; disk I/O
